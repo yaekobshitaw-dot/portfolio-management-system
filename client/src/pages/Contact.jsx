@@ -11,6 +11,9 @@ import {
   Globe,
 } from 'lucide-react'
 import { useProfile } from '../contexts/profileContext.js'
+import EditorialHeading from '../components/EditorialHeading.jsx'
+import ProfileAvatar from '../components/ProfileAvatar.jsx'
+import { formatDisplayName } from '../lib/formatDisplayName.js'
 
 const inputClass = 'ui-field mt-2'
 
@@ -89,29 +92,36 @@ function Contact() {
   ].filter(Boolean)
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
-      <div className="max-w-2xl">
-        <p className="ui-page-kicker">Contact</p>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          Let&apos;s make something meaningful.
-        </h1>
-        <p className="mt-5 leading-7 text-slate-400">
-          Have an idea, a project, or just want to connect? Share a few details below and I&apos;ll
-          be glad to hear from you.
-        </p>
+    <section className="public-route contact-route">
+      <div className="editorial-container">
+        <EditorialHeading
+          headingLevel="h1"
+          index="01"
+          eyebrow="Contact"
+          title="Let’s talk."
+          description="Use the form to get in touch, or connect through the details below."
+        />
       </div>
 
-      <div className="mt-12 grid gap-8 lg:grid-cols-[0.75fr_1.25fr]">
-        <aside className="rounded-2xl border border-white/10 bg-slate-900/50 p-6 sm:p-8">
+      <div className="editorial-container contact-layout">
+        <aside className="contact-details-panel">
+          {profile?.avatar_url && (
+            <ProfileAvatar
+              avatarUrl={profile.avatar_url}
+              name={formatDisplayName(profile.full_name)}
+              shape="rounded"
+              className="contact-portrait"
+            />
+          )}
           <h2 className="text-xl font-semibold text-white">Contact details</h2>
           <p className="mt-3 text-sm leading-6 text-slate-400">
             Send a message using the form, or use the contact details available below.
           </p>
-          <div className="mt-7 space-y-5">
+          <div className="contact-detail-list">
             {profile?.email && (
               <a
                 href={`mailto:${profile.email}`}
-                className="flex items-center gap-4 text-sm text-slate-700 transition hover:text-blue-700"
+                className="contact-detail-link flex items-center gap-4 text-sm transition"
               >
                 <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
                   <Mail size={19} aria-hidden="true" />
@@ -120,7 +130,7 @@ function Contact() {
               </a>
             )}
             {profile?.location && (
-              <div className="flex items-center gap-4 text-sm text-slate-700">
+              <div className="contact-detail-link flex items-center gap-4 text-sm">
                 <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
                   <MapPin size={19} aria-hidden="true" />
                 </span>
@@ -129,7 +139,7 @@ function Contact() {
             )}
           </div>
           {publicLinks.length > 0 && (
-            <div className="mt-8 border-t border-slate-200 pt-6">
+            <div className="contact-socials">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 Find me online
               </p>
@@ -141,7 +151,7 @@ function Contact() {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={label}
-                    className="grid size-10 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                    className="contact-social-link grid size-10 place-items-center rounded-xl border transition"
                   >
                     <Icon size={18} aria-hidden="true" />
                   </a>
@@ -156,10 +166,10 @@ function Contact() {
           onChange={() => {
             if (!isSubmitting) setFeedback(null)
           }}
-          className="rounded-2xl border border-white/10 bg-slate-900/50 p-6 sm:p-8"
+          className="contact-form-panel"
         >
           <div className="grid gap-5 sm:grid-cols-2">
-            <label className="text-sm font-medium text-slate-300">
+            <label className="contact-field-label text-sm font-medium text-slate-300">
               Your name
               <input
                 className={inputClass}
@@ -172,7 +182,7 @@ function Contact() {
                 maxLength={120}
               />
             </label>
-            <label className="text-sm font-medium text-slate-300">
+            <label className="contact-field-label text-sm font-medium text-slate-300">
               Email address
               <input
                 className={inputClass}
@@ -185,7 +195,7 @@ function Contact() {
               />
             </label>
           </div>
-          <label className="mt-5 block text-sm font-medium text-slate-300">
+          <label className="contact-field-label mt-5 block text-sm font-medium text-slate-300">
             Subject
             <input
               className={inputClass}
@@ -197,7 +207,7 @@ function Contact() {
               maxLength={200}
             />
           </label>
-          <label className="mt-5 block text-sm font-medium text-slate-300">
+          <label className="contact-field-label mt-5 block text-sm font-medium text-slate-300">
             Message
             <textarea
               className={`${inputClass} min-h-36 resize-y`}
@@ -212,7 +222,7 @@ function Contact() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
+              className="contact-submit inline-flex w-fit items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? (
                 <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
@@ -228,7 +238,7 @@ function Contact() {
           {feedback && (
             <p
               role={feedback.type === 'error' ? 'alert' : 'status'}
-              className={`mt-5 flex items-start gap-2 rounded-xl border p-4 text-sm leading-6 ${
+              className={`contact-feedback mt-5 flex items-start gap-2 rounded-xl border p-4 text-sm leading-6 ${
                 feedback.type === 'error'
                   ? 'border-rose-400/20 bg-rose-400/5 text-rose-200'
                   : feedback.type === 'success'

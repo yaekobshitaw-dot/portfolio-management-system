@@ -1,6 +1,8 @@
-import { LogOut, Menu } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { ExternalLink, LogOut, Menu } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import ProfileAvatar from '../ProfileAvatar.jsx'
 import { useAdminAuth } from '../../contexts/adminAuth.js'
+import { useProfile } from '../../contexts/profileContext.js'
 import { logoutAndRedirect } from '../../lib/adminLogout.js'
 
 const pageTitles = {
@@ -19,20 +21,12 @@ const pageTitles = {
 
 function AdminHeader({ admin, onMenuClick, sidebarOpen }) {
   const { logout } = useAdminAuth()
+  const { profile } = useProfile()
   const location = useLocation()
   const navigate = useNavigate()
   const pageTitle = pageTitles[location.pathname] || 'Admin workspace'
-  const initials =
-    admin?.full_name
-      ?.trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join('')
-      .toUpperCase() || 'AD'
-
   return (
-    <header className="sticky top-0 z-20 flex min-h-[76px] items-center justify-between gap-4 border-b border-slate-200 bg-white/90 px-5 py-3 backdrop-blur-xl sm:px-8">
+    <header className="admin-header sticky top-0 z-20 flex min-h-[76px] items-center justify-between gap-4 border-b border-slate-200 bg-white/90 px-5 py-3 backdrop-blur-xl sm:px-8">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -50,7 +44,7 @@ function AdminHeader({ admin, onMenuClick, sidebarOpen }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="admin-header-actions flex items-center gap-3">
         <div className="hidden text-right sm:block">
           <p className="max-w-48 truncate text-sm font-semibold text-slate-900">
             {admin?.full_name || 'Administrator'}
@@ -59,12 +53,20 @@ function AdminHeader({ admin, onMenuClick, sidebarOpen }) {
             {admin?.email || 'Admin workspace'}
           </p>
         </div>
-        <div
-          className="grid size-10 place-items-center rounded-full border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-700"
-          aria-hidden="true"
+        <ProfileAvatar
+          avatarUrl={profile?.avatar_url}
+          name={profile?.full_name || admin?.full_name || 'Administrator'}
+          className="size-10 border-blue-100 bg-blue-50 text-xs text-blue-700"
+        />
+        <Link
+          to="/"
+          className="admin-header-site-link"
+          aria-label="View public portfolio"
+          title="View public portfolio"
         >
-          {initials}
-        </div>
+          <ExternalLink size={16} aria-hidden="true" />
+          <span>View site</span>
+        </Link>
         <button
           type="button"
           onClick={() => void logoutAndRedirect(logout, navigate)}

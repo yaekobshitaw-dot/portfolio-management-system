@@ -20,10 +20,13 @@ function Education() {
   useEffect(() => {
     let active = true
 
-    adminRequest('/api/education')
+    adminRequest('/api/education', { token: null })
       .then((response) => {
+        if (!Array.isArray(response?.data)) {
+          throw new Error('The server returned invalid education data.')
+        }
         if (active) {
-          setEducation(Array.isArray(response?.data) ? response.data : [])
+          setEducation(response.data)
           setError('')
         }
       })
@@ -44,7 +47,7 @@ function Education() {
   }, [reloadKey])
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+    <section className="public-route education-route">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="ui-page-kicker">Education</p>
@@ -52,7 +55,7 @@ function Education() {
             Learning that keeps moving.
           </h1>
           <p className="mt-5 leading-7 text-slate-400">
-            A foundation of study, hands-on practice, and continuous growth.
+            Education records and study details from my portfolio.
           </p>
         </div>
         <Link
@@ -103,16 +106,12 @@ function Education() {
             const periodEnd = record.is_current ? 'Present' : formatDate(record.end_date)
             const period = [periodStart, periodEnd].filter(Boolean).join(' – ') || 'Dates not provided'
             const title = record.degree || record.field_of_study || 'Education'
-            const description =
-              record.description ||
-              record.field_of_study ||
-              'A record of continued learning and academic development.'
             const tag = record.field_of_study || 'Education'
 
             return (
               <article
                 key={`${record.institution}-${record.start_date || index}`}
-                className="relative ml-0 rounded-2xl border border-white/10 bg-slate-900/50 p-5 pl-16 sm:p-7 sm:pl-20"
+                className="relative education-record ml-0 rounded-2xl border border-white/10 bg-slate-900/50 p-5 pl-16 sm:p-7 sm:pl-20"
               >
                 <span className="absolute left-2 top-7 grid size-11 place-items-center rounded-xl border border-blue-400/20 bg-slate-950 text-blue-300 sm:left-2.5">
                   <GraduationCap size={20} aria-hidden="true" />
@@ -129,7 +128,9 @@ function Education() {
                     {period}
                   </span>
                 </div>
-                <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-400">{description}</p>
+                {record.description && (
+                  <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-400">{record.description}</p>
+                )}
                 <span className="mt-4 inline-flex rounded-md bg-blue-400/10 px-2.5 py-1 text-xs font-medium text-blue-200">
                   {tag}
                 </span>

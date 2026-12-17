@@ -1,109 +1,153 @@
-import { ArrowUpRight, Compass, Heart, Lightbulb, Target } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, BriefcaseBusiness, GraduationCap } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import EditorialHeading from '../components/EditorialHeading.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import { useProfile } from '../contexts/profileContext.js'
+import { adminRequest } from '../lib/adminApi.js'
+import { formatDisplayName } from '../lib/formatDisplayName.js'
 
-const values = [
-  {
-    Icon: Lightbulb,
-    title: 'Curious by nature',
-    description: 'I enjoy learning new tools and finding thoughtful solutions to tricky problems.',
-  },
-  {
-    Icon: Heart,
-    title: 'People first',
-    description: 'Useful products start with empathy, accessibility, and a clear understanding of people.',
-  },
-  {
-    Icon: Target,
-    title: 'Quality in the details',
-    description: 'Readable code and considered interactions make a lasting difference.',
-  },
+const detailEndpoints = [
+  { key: 'education', path: '/api/education' },
+  { key: 'skills', path: '/api/skills' },
+  { key: 'experiences', path: '/api/experiences' },
 ]
 
 function About() {
-  const { profile, error: profileError } = useProfile()
-  const name = profile?.full_name?.trim() || 'Portfolio'
+  const { profile, loading: profileLoading, error: profileError } = useProfile()
+  const [details, setDetails] = useState({ education: [], skills: [], experiences: [] })
+  const [errors, setErrors] = useState({})
+  const [loading, setLoading] = useState(true)
+  const name = formatDisplayName(profile?.full_name)
+
+  useEffect(() => {
+    let active = true
+
+    Promise.allSettled(detailEndpoints.map(({ path }) => adminRequest(path))).then((results) => {
+      if (!active) return
+
+      const nextDetails = { education: [], skills: [], experiences: [] }
+      const nextErrors = {}
+      results.forEach((result, index) => {
+        const { key } = detailEndpoints[index]
+        if (result.status === 'rejected') {
+          nextErrors[key] = result.reason?.message || `Unable to load ${key}.`
+        } else if (Array.isArray(result.value?.data)) {
+          nextDetails[key] = result.value.data
+        } else {
+          nextErrors[key] = `The server returned invalid ${key} data.`
+        }
+      })
+      setDetails(nextDetails)
+      setErrors(nextErrors)
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
-      <div className="grid items-center gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-16">
-        <aside className="mx-auto w-full max-w-[30rem]">
-          <ProfileAvatar
-            avatarUrl={profile?.avatar_url}
-            name={name}
-            shape="rounded"
-            fit="contain"
-            className="aspect-[4/5] w-full text-8xl shadow-2xl shadow-blue-950/30"
-          />
-          <p className="mt-3 text-center text-sm font-medium text-slate-300">
-            Profile photo
-          </p>
-          {profileError && (
-            <p className="mt-2 text-center text-xs text-slate-500" role="status">
-              Showing initials because profile details could not be loaded.
-            </p>
-          )}
-        </aside>
-
-        <div className="max-w-3xl">
-          <p className="ui-page-kicker">About me</p>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-            {profile?.headline || 'Thoughtful work, built around people.'}
-          </h1>
-          <p className="mt-6 text-lg leading-8 text-slate-400">
-            {profile?.bio ||
-              `I’m ${name}, a full stack developer who enjoys turning ideas into clear, dependable web experiences. I care about how a product feels to use just as much as how well it works behind the scenes.`}
-          </p>
-          <p className="mt-4 leading-7 text-slate-400">
-            My approach is collaborative and practical: understand the goal, break down the problem,
-            and build a solution that is easy to use today and straightforward to maintain tomorrow.
-            This portfolio is a snapshot of the skills and values I bring to a project.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_0.8fr]">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {values.map(({ Icon, title, description }) => (
-            <article
-              key={title}
-              className="rounded-2xl border border-white/10 bg-slate-900/60 p-5"
-            >
-              <span className="grid size-11 place-items-center rounded-xl bg-blue-500/10 text-blue-300">
-                <Icon size={20} aria-hidden="true" />
-              </span>
-              <h2 className="mt-5 font-semibold text-white">{title}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{description}</p>
-            </article>
-          ))}
-        </div>
-
-        <aside className="rounded-2xl border border-blue-400/15 bg-gradient-to-br from-blue-500/10 to-slate-900/60 p-6 sm:p-8">
-          <div className="flex items-center gap-3 text-blue-300">
-            <Compass size={20} aria-hidden="true" />
-            <h2 className="font-semibold">A little more about me</h2>
+    <section className="public-route about-route">
+      <div className="editorial-container">
+        <div className="about-hero">
+          <div className="about-photo-wrap">
+            <ProfileAvatar
+              avatarUrl={profile?.avatar_url}
+              name={name}
+              shape="circle"
+              className="about-photo"
+            />
+            <span className="about-photo-caption">Profile / {name}</span>
           </div>
-          <dl className="mt-6 divide-y divide-white/10">
-            {[
-            ['Role', profile?.headline || 'Full Stack Developer'],
-              ['Focus', 'Web applications & digital products'],
-              ['Working style', 'Collaborative, curious, detail-oriented'],
-            ...(profile?.location ? [['Location', profile.location]] : []),
-            ].map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-1 py-4 sm:flex-row sm:justify-between">
-                <dt className="text-sm text-slate-500">{label}</dt>
-                <dd className="text-sm font-medium text-slate-200 sm:text-right">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <Link
-            to="/contact"
-            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 transition hover:text-blue-200"
-          >
-            Get in touch <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
-        </aside>
+          <div className="about-copy">
+            <EditorialHeading
+              headingLevel="h1"
+              index="01"
+              eyebrow="About"
+              title={`${name}.`}
+              description="Information Technology student · Full-Stack Developer"
+            />
+            {profile?.bio ? (
+              <p className="about-biography">{profile.bio}</p>
+            ) : (
+              <p className="about-biography">
+                {profileLoading ? 'Loading profile biography…' : 'A profile biography has not been added yet.'}
+              </p>
+            )}
+            {profileError && <p className="editorial-state editorial-state-error" role="status">{profileError}</p>}
+            {profile?.location && <p className="about-location">{profile.location}</p>}
+            <Link to="/contact" className="editorial-link">
+              Get in touch <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="about-data-grid">
+          <section className="about-data-block">
+            <EditorialHeading index="02" eyebrow="Education" title="Study" />
+            {loading ? (
+              <p className="editorial-state">Loading education…</p>
+            ) : errors.education ? (
+              <p className="editorial-state editorial-state-error" role="alert">{errors.education}</p>
+            ) : details.education.length ? (
+              details.education.map((record, index) => (
+                <article className="about-data-row" key={`${record.institution}-${index}`}>
+                  <GraduationCap size={17} aria-hidden="true" />
+                  <div>
+                    <h3>{record.degree || record.field_of_study || 'Education'}</h3>
+                    <p>{record.institution}</p>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="editorial-state">No education records are available.</p>
+            )}
+            <Link to="/education" className="editorial-link">View education <ArrowUpRight size={15} /></Link>
+          </section>
+
+          <section className="about-data-block">
+            <EditorialHeading index="03" eyebrow="Experience" title="Practice" />
+            {loading ? (
+              <p className="editorial-state">Loading experience…</p>
+            ) : errors.experiences ? (
+              <p className="editorial-state editorial-state-error" role="alert">{errors.experiences}</p>
+            ) : details.experiences.length ? (
+              details.experiences.slice(0, 3).map((record, index) => (
+                <article className="about-data-row" key={`${record.company}-${record.job_title}-${index}`}>
+                  <BriefcaseBusiness size={17} aria-hidden="true" />
+                  <div>
+                    <h3>{record.job_title}</h3>
+                    <p>{record.company}</p>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="editorial-state">No experience records are available.</p>
+            )}
+            <Link to="/experience" className="editorial-link">View experience <ArrowUpRight size={15} /></Link>
+          </section>
+
+          <section className="about-data-block about-skills-block">
+            <EditorialHeading index="04" eyebrow="Technical skills" title="Toolkit" />
+            {loading ? (
+              <p className="editorial-state">Loading skills…</p>
+            ) : errors.skills ? (
+              <p className="editorial-state editorial-state-error" role="alert">{errors.skills}</p>
+            ) : details.skills.length ? (
+              <ul className="about-skill-list">
+                {details.skills.map((skill) => (
+                  <li key={skill.id || `${skill.category}-${skill.name}`}>{skill.name}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="editorial-state">No skills are available.</p>
+            )}
+            <Link to="/skills" className="editorial-link">View all skills <ArrowUpRight size={15} /></Link>
+          </section>
+        </div>
       </div>
     </section>
   )

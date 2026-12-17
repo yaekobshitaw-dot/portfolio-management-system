@@ -21,8 +21,11 @@ function Skills() {
 
     adminRequest('/api/skills')
       .then((response) => {
+        if (!Array.isArray(response?.data)) {
+          throw new Error('The server returned invalid skills data.')
+        }
         if (active) {
-          setSkills(Array.isArray(response?.data) ? response.data : [])
+          setSkills(response.data)
           setError('')
         }
       })
@@ -54,15 +57,14 @@ function Skills() {
   }, [])
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+    <section className="public-route skills-route">
       <div className="max-w-2xl">
         <p className="ui-page-kicker">Skills</p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
           Tools for turning ideas into products.
         </h1>
         <p className="mt-5 leading-7 text-slate-400">
-          A balanced toolkit across the stack, with a focus on practical problem-solving and
-          continuous improvement.
+          Technical skills and proficiency levels listed in my portfolio.
         </p>
       </div>
 
@@ -111,7 +113,7 @@ function Skills() {
               return (
                 <article
                   key={title}
-                  className="rounded-2xl border border-white/10 bg-slate-900/50 p-6 sm:p-8"
+                  className="skills-group rounded-2xl border border-white/10 bg-slate-900/50 p-6 sm:p-8"
                 >
                   <div className="flex items-center gap-4">
                     <span className="grid size-12 place-items-center rounded-xl bg-blue-500/10 text-blue-300">
@@ -122,7 +124,7 @@ function Skills() {
                       <p className="mt-1 text-sm text-slate-500">Skills and proficiency</p>
                     </div>
                   </div>
-                  <div className="mt-7 space-y-5">
+                  <div className="skill-bars mt-7 space-y-5">
                     {groupSkills.map((skill) => (
                       <div key={skill.name}>
                         <div className="mb-2 flex items-center justify-between gap-4 text-sm">

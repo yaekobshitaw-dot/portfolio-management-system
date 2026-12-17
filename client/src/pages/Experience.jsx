@@ -22,8 +22,11 @@ function Experience() {
 
     adminRequest('/api/experiences')
       .then((response) => {
+        if (!Array.isArray(response?.data)) {
+          throw new Error('The server returned invalid experience data.')
+        }
         if (active) {
-          setExperiences(Array.isArray(response?.data) ? response.data : [])
+          setExperiences(response.data)
           setError('')
         }
       })
@@ -44,7 +47,7 @@ function Experience() {
   }, [reloadKey])
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+    <section className="public-route experience-route">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="ui-page-kicker">Experience</p>
@@ -52,7 +55,7 @@ function Experience() {
             A path shaped by building.
           </h1>
           <p className="mt-5 leading-7 text-slate-400">
-            Roles, collaborations, and experience gained along the way.
+            Experience records and professional history from my portfolio.
           </p>
         </div>
         <Link
@@ -109,7 +112,7 @@ function Experience() {
             return (
               <article
                 key={`${record.company}-${record.job_title}-${record.start_date || index}`}
-                className="relative rounded-2xl border border-white/10 bg-slate-900/50 p-5 pl-16 sm:p-7 sm:pl-20"
+                className="relative experience-record rounded-2xl border border-white/10 bg-slate-900/50 p-5 pl-16 sm:p-7 sm:pl-20"
               >
                 <span className="absolute left-0 top-6 grid size-10 place-items-center rounded-xl border border-blue-400/20 bg-slate-950 text-blue-300 sm:left-2">
                   <BriefcaseBusiness size={18} aria-hidden="true" />

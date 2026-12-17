@@ -9,7 +9,7 @@ function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="admin-theme min-h-screen">
+    <div className="admin-theme admin-shell min-h-screen">
       {sidebarOpen && (
         <button
           type="button"
@@ -19,13 +19,13 @@ function AdminLayout() {
         />
       )}
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <div className="min-h-screen lg:pl-72">
+      <div className="admin-workspace min-h-screen lg:pl-72">
         <AdminHeader
           admin={admin}
           onMenuClick={() => setSidebarOpen(true)}
           sidebarOpen={sidebarOpen}
         />
-        <main id="admin-content" className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
+        <main id="admin-content" className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-8 sm:py-9">
           <Outlet />
         </main>
       </div>

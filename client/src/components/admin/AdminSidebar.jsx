@@ -13,7 +13,9 @@ import {
   X,
 } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import ProfileAvatar from '../ProfileAvatar.jsx'
 import { useAdminAuth } from '../../contexts/adminAuth.js'
+import { useProfile } from '../../contexts/profileContext.js'
 import { logoutAndRedirect } from '../../lib/adminLogout.js'
 
 const navigation = [
@@ -29,8 +31,10 @@ const navigation = [
 ]
 
 function AdminSidebar({ isOpen, onClose }) {
-  const { logout } = useAdminAuth()
+  const { admin, logout } = useAdminAuth()
+  const { profile } = useProfile()
   const navigate = useNavigate()
+  const displayName = admin?.full_name || profile?.full_name || 'Administrator'
 
   const handleLogout = () => {
     void logoutAndRedirect(logout, navigate)
@@ -39,7 +43,7 @@ function AdminSidebar({ isOpen, onClose }) {
   return (
     <aside
       id="admin-sidebar"
-      className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/8 bg-slate-950 px-4 py-5 transition-transform duration-200 ${
+      className={`admin-sidebar fixed inset-y-0 left-0 z-40 flex w-72 flex-col overflow-y-auto border-r border-white/8 bg-slate-950 px-4 py-5 transition-transform duration-200 ${
         isOpen
           ? 'visible translate-x-0'
           : 'invisible -translate-x-full lg:visible lg:translate-x-0'
@@ -64,6 +68,18 @@ function AdminSidebar({ isOpen, onClose }) {
         >
           <X size={18} aria-hidden="true" />
         </button>
+      </div>
+
+      <div className="admin-sidebar-profile">
+        <ProfileAvatar
+          avatarUrl={profile?.avatar_url}
+          name={displayName}
+          className="size-11 border-blue-400/20 bg-blue-500/10 text-sm text-blue-200"
+        />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-white">{displayName}</p>
+          <p className="truncate text-xs text-slate-400">{admin?.email || 'Portfolio administrator'}</p>
+        </div>
       </div>
 
       <div className="mt-9 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-600">

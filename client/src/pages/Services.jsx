@@ -46,8 +46,11 @@ function Services() {
 
     adminRequest('/api/services')
       .then((response) => {
+        if (!Array.isArray(response?.data)) {
+          throw new Error('The server returned invalid services data.')
+        }
         if (active) {
-          setServices(Array.isArray(response?.data) ? response.data : [])
+          setServices(response.data)
           setError('')
         }
       })
@@ -68,15 +71,14 @@ function Services() {
   }, [reloadKey])
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+    <section className="public-route services-route">
       <div className="max-w-2xl">
         <p className="ui-page-kicker">Services</p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
           From first idea to finished experience.
         </h1>
         <p className="mt-5 leading-7 text-slate-400">
-          Practical development support across the product journey: building robust functionality,
-          refining responsive interfaces, and making complex workflows feel simple.
+          Active services listed in the portfolio.
         </p>
       </div>
 
@@ -118,7 +120,7 @@ function Services() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="service-page-index">
             {services.map((service, index) => {
               const Icon = serviceIcons[service.icon] || Wrench
               const number = String(index + 1).padStart(2, '0')
@@ -126,22 +128,14 @@ function Services() {
               return (
                 <article
                   key={service.id || `${service.title}-${index}`}
-                  className="group rounded-2xl border border-white/10 bg-slate-900/50 p-6 transition hover:border-blue-400/30 hover:bg-slate-900"
+                  className="service-page-row group"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="grid size-12 place-items-center rounded-xl bg-blue-500/10 text-blue-300 transition group-hover:bg-blue-500/20">
-                      <Icon size={21} aria-hidden="true" />
-                    </span>
-                    <span className="text-sm font-medium tracking-[0.16em] text-slate-600">
-                      {number}
-                    </span>
+                  <span className="service-page-number">{number}</span>
+                  <div>
+                    <h2>{service.title}</h2>
+                    {service.description && <p>{service.description}</p>}
                   </div>
-                  <h2 className="mt-6 text-xl font-semibold text-white">{service.title}</h2>
-                  {service.description && (
-                    <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-400">
-                      {service.description}
-                    </p>
-                  )}
+                  <Icon size={20} aria-hidden="true" />
                 </article>
               )
             })}

@@ -8,7 +8,7 @@ function ProtectedRoute({ children }) {
 
   if (status === 'checking') {
     return (
-      <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-300">
+      <main className="admin-theme grid min-h-screen place-items-center text-slate-300">
         <div className="flex items-center gap-3 text-sm" role="status">
           <LoaderCircle className="animate-spin text-blue-400" size={20} aria-hidden="true" />
           Verifying your session…

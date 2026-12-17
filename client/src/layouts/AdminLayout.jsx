@@ -9,7 +9,7 @@ function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="admin-theme min-h-screen">
       {sidebarOpen && (
         <button
           type="button"
@@ -25,7 +25,7 @@ function AdminLayout() {
           onMenuClick={() => setSidebarOpen(true)}
           sidebarOpen={sidebarOpen}
         />
-        <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
+        <main id="admin-content" className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
           <Outlet />
         </main>
       </div>

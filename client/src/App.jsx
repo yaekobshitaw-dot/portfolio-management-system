@@ -1,12 +1,14 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import GuestRoute from './components/admin/GuestRoute.jsx'
 import ProtectedRoute from './components/admin/ProtectedRoute.jsx'
+import SeoManager from './components/SeoManager.jsx'
 import { AdminAuthProvider } from './contexts/AdminAuthContext.jsx'
 import { ProfileProvider } from './contexts/ProfileContext.jsx'
 import AdminLayout from './layouts/AdminLayout.jsx'
 import MainLayout from './layouts/MainLayout.jsx'
 import About from './pages/About.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
+import ChangePassword from './pages/admin/ChangePassword.jsx'
 import AdminExperiences from './pages/admin/AdminExperiences.jsx'
 import AdminLogin from './pages/admin/AdminLogin.jsx'
 import AdminMessages from './pages/admin/AdminMessages.jsx'
@@ -27,6 +29,7 @@ import Skills from './pages/Skills.jsx'
 function App() {
   return (
     <BrowserRouter>
+      <SeoManager />
       <AdminAuthProvider>
         <ProfileProvider>
           <Routes>
@@ -54,6 +57,7 @@ function App() {
               <Route path="projects" element={<AdminProjects />} />
               <Route path="services" element={<AdminServices />} />
               <Route path="messages" element={<AdminMessages />} />
+              <Route path="account/change-password" element={<ChangePassword />} />
               <Route path="experience" element={<AdminExperiences />} />
               <Route path="experiences" element={<AdminExperiences />} />
             </Route>

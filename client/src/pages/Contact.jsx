@@ -8,12 +8,14 @@ import {
   Mail,
   MapPin,
   Send,
+  Globe,
 } from 'lucide-react'
+import { useProfile } from '../contexts/profileContext.js'
 
-const inputClass =
-  'mt-2 w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-400/10'
+const inputClass = 'ui-field mt-2'
 
 function Contact() {
+  const { profile } = useProfile()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState(null)
   const submittingRef = useRef(false)
@@ -76,10 +78,20 @@ function Contact() {
     }
   }
 
+  const publicLinks = [
+    profile?.github_url && { label: 'GitHub', href: profile.github_url, Icon: CodeXml },
+    profile?.linkedin_url && {
+      label: 'LinkedIn',
+      href: profile.linkedin_url,
+      Icon: BriefcaseBusiness,
+    },
+    profile?.website_url && { label: 'Website', href: profile.website_url, Icon: Globe },
+  ].filter(Boolean)
+
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
       <div className="max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.22em] text-blue-400">Contact</p>
+        <p className="ui-page-kicker">Contact</p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
           Let&apos;s make something meaningful.
         </h1>
@@ -93,50 +105,50 @@ function Contact() {
         <aside className="rounded-2xl border border-white/10 bg-slate-900/50 p-6 sm:p-8">
           <h2 className="text-xl font-semibold text-white">Contact details</h2>
           <p className="mt-3 text-sm leading-6 text-slate-400">
-            Prefer a direct message? Use one of these ways to reach out.
+            Send a message using the form, or use the contact details available below.
           </p>
           <div className="mt-7 space-y-5">
-            <a
-              href="mailto:hello@example.com"
-              className="flex items-center gap-4 text-sm text-slate-300 transition hover:text-blue-300"
-            >
-              <span className="grid size-11 place-items-center rounded-xl bg-blue-500/10 text-blue-300">
-                <Mail size={19} aria-hidden="true" />
-              </span>
-              hello@example.com
-            </a>
-            <div className="flex items-center gap-4 text-sm text-slate-300">
-              <span className="grid size-11 place-items-center rounded-xl bg-blue-500/10 text-blue-300">
-                <MapPin size={19} aria-hidden="true" />
-              </span>
-              Available for remote collaboration
-            </div>
-          </div>
-          <div className="mt-8 border-t border-white/10 pt-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-              Find me online
-            </p>
-            <div className="mt-4 flex gap-3">
+            {profile?.email && (
               <a
-                href="https://github.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="GitHub"
-                className="grid size-10 place-items-center rounded-xl border border-white/10 text-slate-400 transition hover:border-blue-400/40 hover:text-blue-300"
+                href={`mailto:${profile.email}`}
+                className="flex items-center gap-4 text-sm text-slate-700 transition hover:text-blue-700"
               >
-                <CodeXml size={18} aria-hidden="true" />
+                <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                  <Mail size={19} aria-hidden="true" />
+                </span>
+                {profile.email}
               </a>
-              <a
-                href="https://www.linkedin.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="LinkedIn"
-                className="grid size-10 place-items-center rounded-xl border border-white/10 text-slate-400 transition hover:border-blue-400/40 hover:text-blue-300"
-              >
-                <BriefcaseBusiness size={18} aria-hidden="true" />
-              </a>
-            </div>
+            )}
+            {profile?.location && (
+              <div className="flex items-center gap-4 text-sm text-slate-700">
+                <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                  <MapPin size={19} aria-hidden="true" />
+                </span>
+                {profile.location}
+              </div>
+            )}
           </div>
+          {publicLinks.length > 0 && (
+            <div className="mt-8 border-t border-slate-200 pt-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                Find me online
+              </p>
+              <div className="mt-4 flex gap-3">
+                {publicLinks.map(({ label, href, Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={label}
+                    className="grid size-10 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </aside>
 
         <form

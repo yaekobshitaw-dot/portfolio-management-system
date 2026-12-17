@@ -23,14 +23,15 @@ const values = [
 
 function About() {
   const { profile, error: profileError } = useProfile()
+  const name = profile?.full_name?.trim() || 'Portfolio'
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
       <div className="grid items-center gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-16">
         <aside className="mx-auto w-full max-w-[30rem]">
           <ProfileAvatar
             avatarUrl={profile?.avatar_url}
-            name={profile?.full_name || 'Fantaw Shitaw'}
+            name={name}
             shape="rounded"
             fit="contain"
             className="aspect-[4/5] w-full text-8xl shadow-2xl shadow-blue-950/30"
@@ -46,14 +47,13 @@ function About() {
         </aside>
 
         <div className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-blue-400">About me</p>
+          <p className="ui-page-kicker">About me</p>
           <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-            Thoughtful work, built around people.
+            {profile?.headline || 'Thoughtful work, built around people.'}
           </h1>
           <p className="mt-6 text-lg leading-8 text-slate-400">
-            I&apos;m Fantaw Shitaw, a full stack developer who enjoys turning ideas into clear,
-            dependable web experiences. I care about how a product feels to use just as much as how
-            well it works behind the scenes.
+            {profile?.bio ||
+              `I’m ${name}, a full stack developer who enjoys turning ideas into clear, dependable web experiences. I care about how a product feels to use just as much as how well it works behind the scenes.`}
           </p>
           <p className="mt-4 leading-7 text-slate-400">
             My approach is collaborative and practical: understand the goal, break down the problem,
@@ -86,10 +86,10 @@ function About() {
           </div>
           <dl className="mt-6 divide-y divide-white/10">
             {[
-              ['Role', 'Full Stack Developer'],
+            ['Role', profile?.headline || 'Full Stack Developer'],
               ['Focus', 'Web applications & digital products'],
               ['Working style', 'Collaborative, curious, detail-oriented'],
-              ['Availability', 'Open to new opportunities'],
+            ...(profile?.location ? [['Location', profile.location]] : []),
             ].map(([label, value]) => (
               <div key={label} className="flex flex-col gap-1 py-4 sm:flex-row sm:justify-between">
                 <dt className="text-sm text-slate-500">{label}</dt>

@@ -20,6 +20,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
+import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
 import { adminRequest } from '../../lib/adminApi.js'
 
 const serviceIcons = {
@@ -46,8 +47,7 @@ const emptyService = {
   sort_order: 0,
 }
 
-const controlClassName =
-  'w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-4 focus:ring-blue-500/10'
+const controlClassName = 'ui-field'
 
 const normalizeService = (service) => ({
   ...emptyService,
@@ -72,6 +72,7 @@ function AdminServices() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -209,11 +210,11 @@ function AdminServices() {
     }
   }
 
-  const handleDelete = async (service) => {
-    if (!window.confirm(`Delete the service "${service.title}"?`)) {
-      return
-    }
+  const handleDelete = (service) => setDeleteTarget(service)
 
+  const confirmDelete = async () => {
+    const service = deleteTarget
+    if (!service) return
     setDeletingId(service.id)
     setError('')
     setNotice('')
@@ -227,6 +228,7 @@ function AdminServices() {
       setError(deleteError.message || 'Unable to delete the service.')
     } finally {
       setDeletingId(null)
+      setDeleteTarget(null)
     }
   }
 
@@ -514,6 +516,20 @@ function AdminServices() {
           </section>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete service?"
+        description={
+          deleteTarget
+            ? `This will permanently remove ${deleteTarget.title} from your portfolio.`
+            : ''
+        }
+        confirmLabel="Delete service"
+        busy={deletingId !== null}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   )
 }

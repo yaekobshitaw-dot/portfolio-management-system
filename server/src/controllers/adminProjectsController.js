@@ -1,4 +1,19 @@
+import { randomUUID } from "node:crypto";
 import pool from "../config/db.js";
+
+const PROJECT_IMAGE_BUCKET = "portfolio-files";
+const PROJECT_IMAGE_TYPES = new Map([
+  ["image/jpeg", { extension: "jpg", isValid: (file) =>
+    file.length >= 3 && file[0] === 0xff && file[1] === 0xd8 && file[2] === 0xff }],
+  ["image/png", { extension: "png", isValid: (file) =>
+    file.length >= 8 &&
+    file.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) }],
+  ["image/webp", { extension: "webp", isValid: (file) =>
+    file.length >= 12 &&
+    file.toString("ascii", 0, 4) === "RIFF" &&
+    file.toString("ascii", 8, 12) === "WEBP" }],
+]);
+const MAX_PROJECT_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const PROJECT_FIELDS = [
   "title",
@@ -202,6 +217,80 @@ export const getAdminProjects = async (_req, res) => {
     ORDER BY is_featured DESC, sort_order ASC, created_at DESC, id ASC
   `);
   return respond(res, 200, rows, "Projects loaded.");
+};
+
+export const uploadProjectImage = async (req, res) => {
+  const contentType = (req.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  const imageType = PROJECT_IMAGE_TYPES.get(contentType);
+  const image = req.body;
+
+  if (!imageType || !Buffer.isBuffer(image)) {
+    return respond(res, 400, null, "Upload a JPG, PNG, or WebP image.");
+  }
+  if (image.length === 0 || image.length > MAX_PROJECT_IMAGE_SIZE) {
+    return respond(res, 400, null, "Image size must be greater than 0 and no more than 5 MB.");
+  }
+  if (!imageType.isValid(image)) {
+    return respond(res, 400, null, "The uploaded file is not a valid image of the selected type.");
+  }
+
+  const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey) {
+    return respond(res, 503, null, "Project image storage is not configured.");
+  }
+
+  let baseUrl;
+  try {
+    baseUrl = new URL(supabaseUrl);
+    if (baseUrl.protocol !== "https:") {
+      return respond(res, 503, null, "Project image storage must use HTTPS.");
+    }
+  } catch {
+    return respond(res, 503, null, "Project image storage is not configured correctly.");
+  }
+
+  const objectPath = `projects/${randomUUID()}.${imageType.extension}`;
+  const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+  let storageResponse;
+  try {
+    storageResponse = await fetch(
+      `${baseUrl.origin}/storage/v1/object/${PROJECT_IMAGE_BUCKET}/${encodedPath}`,
+      {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          "Content-Type": contentType,
+          "Cache-Control": "max-age=3600",
+          "x-upsert": "false",
+        },
+        body: image,
+      },
+    );
+  } catch {
+    console.error("[storage] Project image upload request failed.");
+    return respond(res, 502, null, "Unable to upload the project image.");
+  }
+
+  if (!storageResponse.ok) {
+    console.error(`[storage] Project image upload failed (HTTP ${storageResponse.status}).`);
+    return respond(res, 502, null, "Unable to upload the project image.");
+  }
+
+  return respond(
+    res,
+    201,
+    {
+      image_url: `${baseUrl.origin}/storage/v1/object/public/${PROJECT_IMAGE_BUCKET}/${encodedPath}`,
+      path: objectPath,
+    },
+    "Project image uploaded.",
+  );
 };
 
 export const createProject = async (req, res) => {

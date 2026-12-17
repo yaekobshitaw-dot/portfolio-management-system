@@ -1,40 +1,83 @@
-import { BriefcaseBusiness, CodeXml, Mail } from 'lucide-react'
+import { CodeXml, Globe, Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
-
-const socialLinks = [
-  { label: 'GitHub', href: 'https://github.com', Icon: CodeXml },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com', Icon: BriefcaseBusiness },
-  { label: 'Email', href: 'mailto:hello@example.com', Icon: Mail },
-]
+import { useProfile } from '../contexts/profileContext.js'
 
 const currentYear = new Date().getFullYear()
 
 function Footer() {
+  const { profile } = useProfile()
+  const name = profile?.full_name?.trim() || 'Portfolio'
+  const socialLinks = [
+    profile?.github_url && { label: 'GitHub', href: profile.github_url, Icon: CodeXml },
+    profile?.linkedin_url && { label: 'LinkedIn', href: profile.linkedin_url, Icon: Globe },
+    profile?.website_url && { label: 'Website', href: profile.website_url, Icon: Globe },
+  ].filter(Boolean)
+
   return (
-    <footer className="border-t border-white/5 bg-slate-950">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between">
-        <Link to="/" className="text-sm font-semibold text-white">
-          Fantaw Shitaw<span className="text-blue-400">.</span>
-          <span className="mt-1 block font-normal text-slate-500">
-            Thoughtful digital experiences, built with care.
-          </span>
-        </Link>
-        <div className="flex items-center gap-3" aria-label="Social media links">
-          {socialLinks.map(({ label, href, Icon }) => (
+    <footer className="border-t border-slate-200 bg-white">
+      <div className="mx-auto grid max-w-7xl gap-8 px-5 py-10 sm:px-8 md:grid-cols-[1.2fr_1fr_1fr] md:items-start">
+        <div>
+          <Link to="/" className="text-base font-semibold tracking-tight text-slate-950">
+            {name}
+          </Link>
+          {profile?.headline && (
+            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
+              {profile.headline}
+            </p>
+          )}
+          {profile?.email && (
             <a
-              key={label}
-              href={href}
-              aria-label={label}
-              target={href.startsWith('http') ? '_blank' : undefined}
-              rel={href.startsWith('http') ? 'noreferrer' : undefined}
-              className="grid size-10 place-items-center rounded-full border border-white/10 text-slate-400 transition hover:border-blue-400/40 hover:text-blue-300"
+              href={`mailto:${profile.email}`}
+              className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-800"
             >
-              <Icon size={17} aria-hidden="true" />
+              <Mail size={16} aria-hidden="true" />
+              Contact by email
             </a>
-          ))}
+          )}
         </div>
-        <p className="text-sm text-slate-500">
-          © {currentYear} Fantaw Shitaw. All rights reserved.
+
+        <nav aria-label="Footer navigation">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+            Explore
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            {[
+              ['About', '/about'],
+              ['Projects', '/projects'],
+              ['Experience', '/experience'],
+              ['Contact', '/contact'],
+            ].map(([label, to]) => (
+              <Link key={to} to={to} className="text-slate-600 hover:text-blue-700">
+                {label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+
+        {socialLinks.length > 0 && (
+          <nav aria-label="Social links">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Find me online
+            </h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {socialLinks.map(({ label, href, Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  aria-label={label}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="grid size-10 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                >
+                  <Icon size={17} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </nav>
+        )}
+
+        <p className="text-sm text-slate-500 md:col-span-3 md:border-t md:border-slate-200 md:pt-5">
+          © {currentYear} {name}. All rights reserved.
         </p>
       </div>
     </footer>

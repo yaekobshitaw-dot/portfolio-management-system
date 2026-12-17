@@ -70,7 +70,7 @@ function Services() {
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
       <div className="max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.22em] text-blue-400">Services</p>
+        <p className="ui-page-kicker">Services</p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
           From first idea to finished experience.
         </h1>

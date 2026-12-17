@@ -8,6 +8,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
 import { adminRequest } from '../../lib/adminApi.js'
 
 const categories = ['Programming', 'Frontend', 'Backend', 'Database', 'DevOps & Tools', 'Design']
@@ -20,8 +21,7 @@ const emptySkill = {
   sort_order: 0,
 }
 
-const controlClassName =
-  'w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-4 focus:ring-blue-500/10'
+const controlClassName = 'ui-field'
 
 const normalizeSkill = (skill) => ({
   ...emptySkill,
@@ -35,6 +35,7 @@ function AdminSkills() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -187,11 +188,11 @@ function AdminSkills() {
     }
   }
 
-  const handleDelete = async (skill) => {
-    if (!window.confirm(`Delete the skill "${skill.name}"?`)) {
-      return
-    }
+  const handleDelete = (skill) => setDeleteTarget(skill)
 
+  const confirmDelete = async () => {
+    const skill = deleteTarget
+    if (!skill) return
     setDeletingId(skill.id)
     setError('')
     setNotice('')
@@ -205,6 +206,7 @@ function AdminSkills() {
       setError(deleteError.message || 'Unable to delete the skill.')
     } finally {
       setDeletingId(null)
+      setDeleteTarget(null)
     }
   }
 
@@ -523,6 +525,20 @@ function AdminSkills() {
           </section>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete skill?"
+        description={
+          deleteTarget
+            ? `This will permanently remove ${deleteTarget.name} from your portfolio.`
+            : ''
+        }
+        confirmLabel="Delete skill"
+        busy={deletingId !== null}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   )
 }

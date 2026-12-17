@@ -9,7 +9,7 @@ function NotFound() {
         <span className="mx-auto grid size-16 place-items-center rounded-2xl border border-blue-400/20 bg-blue-400/10 text-blue-300">
           <Compass size={28} aria-hidden="true" />
         </span>
-        <p className="mt-8 text-sm font-semibold uppercase tracking-[0.24em] text-blue-400">
+        <p className="ui-page-kicker mt-8">
           Error 404
         </p>
         <h1 className="mt-3 text-5xl font-bold tracking-tight text-white sm:text-6xl">

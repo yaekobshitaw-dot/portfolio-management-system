@@ -1,5 +1,13 @@
 # React + Vite
 
+## SEO configuration
+
+Set `VITE_SITE_URL` to the canonical production website URL when building for deployment. The
+build uses it for canonical and Open Graph URLs and replaces the sitemap and robots.txt URL
+placeholders. If it is unset, metadata omits canonical URLs and the sitemap remains a template
+rather than using an assumed domain. Optionally set `VITE_OG_IMAGE_URL` to an absolute URL for a
+social sharing image.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

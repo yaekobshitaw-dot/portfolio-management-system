@@ -34,35 +34,64 @@ function AdminLogin() {
   }
 
   return (
-    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-950 px-5 py-12 text-slate-100 sm:px-8">
+    <main className="admin-theme relative grid min-h-screen place-items-center overflow-hidden px-5 py-12 sm:px-8">
       <div className="pointer-events-none absolute -left-40 top-0 size-96 rounded-full bg-blue-600/10 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-48 -right-24 size-[30rem] rounded-full bg-indigo-500/10 blur-[130px]" />
 
-      <section className="relative w-full max-w-md rounded-3xl border border-white/10 bg-slate-900/80 p-7 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-9">
+      <section className="relative grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 md:grid-cols-[0.85fr_1.15fr]">
+        <aside className="admin-login-aside hidden flex-col justify-between border-r border-slate-200 p-10 md:flex">
+          <Link to="/" className="flex items-center gap-3 text-slate-900">
+            <span className="grid size-11 place-items-center rounded-xl bg-blue-600 text-sm font-bold text-white">
+              PF
+            </span>
+            <span className="text-sm font-semibold">Portfolio workspace</span>
+          </Link>
+          <div className="py-12">
+            <p className="ui-page-kicker">Administrator access</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-slate-950">
+              Your portfolio, thoughtfully managed.
+            </h2>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600">
+              Sign in to manage profile details, projects, and messages.
+            </p>
+          </div>
+          <p className="text-xs text-slate-500">Authorized administrators only.</p>
+        </aside>
+
+        <div className="relative p-7 sm:p-10">
         <Link
           to="/"
-          className="mb-9 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-blue-700 md:hidden"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to portfolio
         </Link>
 
-        <div className="mb-7 grid size-12 place-items-center rounded-2xl border border-blue-400/20 bg-blue-500/10 text-blue-300">
+        <div className="mb-6 grid size-12 place-items-center rounded-2xl border border-blue-100 bg-blue-50 text-blue-700">
           <LockKeyhole size={21} aria-hidden="true" />
         </div>
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-300">
+        <p className="ui-page-kicker">
           Portfolio management
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
           Admin sign in
         </h1>
-        <p className="mt-3 text-sm leading-6 text-slate-400">
+        <p className="mt-3 text-sm leading-6 text-slate-600">
           Sign in to manage your portfolio content.
         </p>
 
+        {location.state?.message && (
+          <p
+            className="ui-alert ui-alert-success mt-5"
+            role="status"
+          >
+            {location.state.message}
+          </p>
+        )}
+
         <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
           <div>
-            <label htmlFor="admin-email" className="mb-2 block text-sm font-medium text-slate-200">
+            <label htmlFor="admin-email" className="mb-2 block text-sm font-medium text-slate-700">
               Email address
             </label>
             <input
@@ -75,14 +104,14 @@ function AdminLogin() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-4 focus:ring-blue-500/10"
+              className="ui-field"
             />
           </div>
 
           <div>
             <label
               htmlFor="admin-password"
-              className="mb-2 block text-sm font-medium text-slate-200"
+              className="mb-2 block text-sm font-medium text-slate-700"
             >
               Password
             </label>
@@ -97,14 +126,14 @@ function AdminLogin() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
-                className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-4 focus:ring-blue-500/10"
+                className="ui-field pr-12"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}
-                className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-slate-400 transition hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400"
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-slate-500 transition hover:text-blue-700"
               >
                 {showPassword ? (
                   <EyeOff size={18} aria-hidden="true" />
@@ -117,7 +146,7 @@ function AdminLogin() {
 
           {error && (
             <p
-              className="rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
+              className="ui-alert ui-alert-error"
               role="alert"
             >
               {error}
@@ -127,7 +156,7 @@ function AdminLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-500 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="ui-button ui-button-primary w-full py-3.5"
           >
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
@@ -136,6 +165,7 @@ function AdminLogin() {
         <p className="mt-6 text-center text-xs leading-5 text-slate-500">
           Authorized administrators only. Access is protected by your account credentials.
         </p>
+        </div>
       </section>
     </main>
   )

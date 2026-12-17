@@ -5,6 +5,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  KeyRound,
   MessageSquare,
   ArrowUpRight,
   UserRound,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAdminAuth } from '../../contexts/adminAuth.js'
+import { logoutAndRedirect } from '../../lib/adminLogout.js'
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/admin/dashboard' },
@@ -23,6 +25,7 @@ const navigation = [
   { label: 'Experience', icon: BriefcaseBusiness, to: '/admin/experiences' },
   { label: 'Services', icon: Wrench, to: '/admin/services' },
   { label: 'Messages', icon: MessageSquare, to: '/admin/messages' },
+  { label: 'Change Password', icon: KeyRound, to: '/admin/account/change-password' },
 ]
 
 function AdminSidebar({ isOpen, onClose }) {
@@ -30,8 +33,7 @@ function AdminSidebar({ isOpen, onClose }) {
   const navigate = useNavigate()
 
   const handleLogout = () => {
-    logout()
-    navigate('/admin/login', { replace: true })
+    void logoutAndRedirect(logout, navigate)
   }
 
   return (

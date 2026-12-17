@@ -4,13 +4,16 @@ import {
   login,
   logout,
 } from "../controllers/authController.js";
-import authenticateAdmin from "../middleware/authenticateAdmin.js";
+import authenticateAdmin, {
+  authenticateAdminForLogout,
+} from "../middleware/authenticateAdmin.js";
 import asyncHandler from "../middleware/asyncHandler.js";
+import { adminLoginLimiter } from "../middleware/rateLimiters.js";
 
 const router = Router();
 
-router.post("/login", asyncHandler(login));
+router.post("/login", adminLoginLimiter, asyncHandler(login));
 router.get("/me", authenticateAdmin, getCurrentAdmin);
-router.post("/logout", authenticateAdmin, logout);
+router.post("/logout", authenticateAdminForLogout, asyncHandler(logout));
 
 export default router;

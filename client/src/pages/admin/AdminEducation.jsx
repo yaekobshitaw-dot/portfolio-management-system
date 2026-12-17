@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
 import { adminRequest } from '../../lib/adminApi.js'
 
 const emptyEducation = {
@@ -22,8 +23,7 @@ const emptyEducation = {
   sort_order: 0,
 }
 
-const controlClassName =
-  'w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-4 focus:ring-blue-500/10'
+const controlClassName = 'ui-field'
 
 const normalizeEducation = (record) => ({
   ...emptyEducation,
@@ -45,6 +45,7 @@ function AdminEducation() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -176,11 +177,11 @@ function AdminEducation() {
     }
   }
 
-  const handleDelete = async (record) => {
-    if (!window.confirm(`Delete the education record for ${record.institution}?`)) {
-      return
-    }
+  const handleDelete = (record) => setDeleteTarget(record)
 
+  const confirmDelete = async () => {
+    const record = deleteTarget
+    if (!record) return
     setDeletingId(record.id)
     setError('')
     setNotice('')
@@ -194,6 +195,7 @@ function AdminEducation() {
       setError(deleteError.message || 'Unable to delete the education record.')
     } finally {
       setDeletingId(null)
+      setDeleteTarget(null)
     }
   }
 
@@ -513,6 +515,20 @@ function AdminEducation() {
           </section>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete education record?"
+        description={
+          deleteTarget
+            ? `This will permanently remove the education record for ${deleteTarget.institution}.`
+            : ''
+        }
+        confirmLabel="Delete record"
+        busy={deletingId !== null}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   )
 }

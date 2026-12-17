@@ -24,8 +24,7 @@ const normalizeProfile = (profile) =>
     fields.map(({ name }) => [name, typeof profile?.[name] === 'string' ? profile[name] : '']),
   )
 
-const controlClassName =
-  'w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-4 focus:ring-blue-500/10'
+const controlClassName = 'ui-field'
 
 function AdminProfile() {
   const { refreshProfile } = useProfile()

@@ -1,29 +1,91 @@
 import cors from "cors";
 import express from "express";
+import helmet from "helmet";
 import apiRoutes from "./routes/apiRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 import pool from "./config/db.js";
 
 const app = express();
 
-const allowedOrigins = new Set([
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  ...(process.env.CLIENT_ORIGIN || "")
+const parseClientOrigins = () => {
+  const configuredOrigins = (process.env.CLIENT_ORIGIN || "")
     .split(",")
     .map((origin) => origin.trim())
-    .filter(Boolean),
-]);
+    .filter(Boolean);
+  const allowedOrigins = new Set();
 
+  for (const origin of configuredOrigins) {
+    let parsedOrigin;
+    try {
+      parsedOrigin = new URL(origin);
+    } catch {
+      throw new Error("CLIENT_ORIGIN must contain comma-separated HTTP or HTTPS origins.");
+    }
+
+    if (
+      !["http:", "https:"].includes(parsedOrigin.protocol) ||
+      parsedOrigin.username ||
+      parsedOrigin.password ||
+      parsedOrigin.pathname !== "/" ||
+      parsedOrigin.search ||
+      parsedOrigin.hash
+    ) {
+      throw new Error("CLIENT_ORIGIN entries must be HTTP or HTTPS origins without paths.");
+    }
+    allowedOrigins.add(parsedOrigin.origin);
+  }
+
+  if (process.env.NODE_ENV === "production" && allowedOrigins.size === 0) {
+    throw new Error("CLIENT_ORIGIN must be configured before running in production.");
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.add("http://localhost:5173");
+    allowedOrigins.add("http://127.0.0.1:5173");
+  }
+
+  return allowedOrigins;
+};
+
+const parseTrustProxyHops = () => {
+  const value = process.env.TRUST_PROXY_HOPS || "0";
+  if (!/^\d+$/.test(value)) {
+    throw new Error("TRUST_PROXY_HOPS must be a non-negative integer.");
+  }
+  const hops = Number(value);
+  if (!Number.isSafeInteger(hops) || hops > 10) {
+    throw new Error("TRUST_PROXY_HOPS must be between 0 and 10.");
+  }
+  return hops;
+};
+
+const allowedOrigins = parseClientOrigins();
+const trustProxyHops = parseTrustProxyHops();
+const corsMiddleware = cors({
+  origin(origin, callback) {
+    callback(null, !origin || allowedOrigins.has(origin));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+});
+
+app.set("trust proxy", trustProxyHops);
 app.use(
-  cors({
-    origin(origin, callback) {
-      callback(null, !origin || allowedOrigins.has(origin));
-    },
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+  helmet({
+    strictTransportSecurity:
+      process.env.NODE_ENV === "production" ? undefined : false,
   }),
 );
+app.use((req, res, next) => {
+  const origin = req.get("origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return res.status(403).json({
+      success: false,
+      error: { message: "Origin is not allowed." },
+    });
+  }
+  return corsMiddleware(req, res, next);
+});
 app.use(express.json({ limit: "10kb" }));
 
 const redactSensitiveValues = (message) => {

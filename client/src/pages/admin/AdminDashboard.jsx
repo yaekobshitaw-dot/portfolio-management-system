@@ -1,26 +1,68 @@
+import { useEffect, useState } from 'react'
 import {
+  AlertCircle,
   BriefcaseBusiness,
-  Eye,
+  Code2,
+  GraduationCap,
+  LoaderCircle,
   FolderKanban,
   MessageSquare,
+  RefreshCw,
   Sparkles,
+  Wrench,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import ProfileAvatar from '../../components/ProfileAvatar.jsx'
 import { useAdminAuth } from '../../contexts/adminAuth.js'
 import { useProfile } from '../../contexts/profileContext.js'
+import { adminRequest } from '../../lib/adminApi.js'
 
 const statistics = [
-  { label: 'Profile views', icon: Eye },
-  { label: 'Projects', icon: FolderKanban },
-  { label: 'Messages', icon: MessageSquare },
-  { label: 'Services', icon: BriefcaseBusiness },
+  { key: 'projects', label: 'Non-archived projects', icon: FolderKanban },
+  { key: 'skills', label: 'Skills', icon: Code2 },
+  { key: 'education', label: 'Education records', icon: GraduationCap },
+  { key: 'experiences', label: 'Experiences', icon: BriefcaseBusiness },
+  { key: 'services', label: 'Active services', icon: Wrench },
+  { key: 'newMessages', label: 'New messages', icon: MessageSquare },
 ]
 
 function AdminDashboard() {
-  const { admin } = useAdminAuth()
+  const { admin, token } = useAdminAuth()
   const { profile, error: profileError } = useProfile()
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
   const profileName = admin?.full_name || profile?.full_name || 'Portfolio admin'
+
+  useEffect(() => {
+    let active = true
+
+    adminRequest('/api/admin/dashboard/stats', { token })
+      .then((response) => {
+        if (active) {
+          setStats(response?.data ?? null)
+          setError('')
+        }
+      })
+      .catch((loadError) => {
+        if (active) {
+          setError(loadError.message || 'Unable to load dashboard statistics.')
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [reloadKey, token])
+
+  const hasStatistics = stats && statistics.every(({ key }) => Number.isFinite(stats[key]))
+  const isEmpty = hasStatistics && statistics.every(({ key }) => stats[key] === 0)
 
   return (
     <div>
@@ -36,8 +78,8 @@ function AdminDashboard() {
               Welcome back{admin?.full_name ? `, ${admin.full_name}` : ''}
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400 sm:text-base">
-              Manage your professional portfolio from one place. Overview metrics will appear here
-              when the corresponding admin endpoints are available.
+              Manage your professional portfolio from one place. See a live overview of your
+              portfolio content and incoming messages.
             </p>
             <Link
               to="/"
@@ -72,19 +114,52 @@ function AdminDashboard() {
               Portfolio overview
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Statistics are placeholders until portfolio endpoints are connected.
+              Current counts for your portfolio content and new messages.
             </p>
           </div>
-          <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-500">
-            Awaiting live data
+          <span className="rounded-full border border-emerald-300/10 bg-emerald-400/5 px-3 py-1.5 text-xs text-emerald-200">
+            Live statistics
           </span>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {statistics.map(({ label, icon: Icon }) => (
+        {error && (
+          <div
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
+            role="alert"
+          >
+            <span className="flex items-start gap-2">
+              <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+              {error}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true)
+                setError('')
+                setReloadKey((key) => key + 1)
+              }}
+              className="inline-flex items-center gap-2 rounded-lg border border-rose-300/20 px-3 py-1.5 text-xs font-medium transition hover:bg-rose-300/10"
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              Try again
+            </button>
+          </div>
+        )}
+
+        {isEmpty && !loading && (
+          <p
+            className="mb-4 rounded-xl border border-blue-300/10 bg-blue-400/5 px-4 py-3 text-sm text-blue-100"
+            role="status"
+          >
+            No portfolio data yet. Add portfolio details to see them reflected here.
+          </p>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {statistics.map(({ key, label, icon: Icon }) => (
             <article
-              key={label}
-              className="rounded-2xl border border-white/8 bg-slate-900/65 p-5"
+              key={key}
+              className="rounded-2xl border border-white/8 bg-gradient-to-br from-slate-900/90 to-slate-900/50 p-5 transition hover:border-blue-300/15"
             >
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-slate-400">{label}</p>
@@ -92,10 +167,18 @@ function AdminDashboard() {
                   <Icon size={17} aria-hidden="true" />
                 </span>
               </div>
-              <p className="mt-5 text-3xl font-semibold tracking-tight text-white" aria-label={`${label} unavailable`}>
-                —
+              <p className="mt-5 text-3xl font-semibold tracking-tight text-white" aria-label={`${label}: ${loading ? 'loading' : hasStatistics ? stats[key] : 'unavailable'}`}>
+                {loading ? (
+                  <LoaderCircle className="animate-spin text-blue-400" size={27} aria-label="Loading" />
+                ) : hasStatistics ? (
+                  stats[key].toLocaleString()
+                ) : (
+                  '—'
+                )}
               </p>
-              <p className="mt-2 text-xs text-slate-600">Not connected</p>
+              <p className="mt-2 text-xs text-slate-500">
+                {loading ? 'Loading statistics…' : hasStatistics ? 'Live count' : 'Unavailable'}
+              </p>
             </article>
           ))}
         </div>

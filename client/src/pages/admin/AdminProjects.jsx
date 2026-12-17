@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   BriefcaseBusiness,
@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
 import { adminRequest } from '../../lib/adminApi.js'
 
 const emptyProject = {
@@ -29,12 +30,51 @@ const emptyProject = {
   sort_order: 0,
 }
 
-const controlClassName =
-  'w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60 focus:ring-4 focus:ring-blue-500/10'
+const controlClassName = 'ui-field'
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+const imageTypesByExtension = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+}
+
+const getImageContentType = (file) => {
+  const extension = file.name.split('.').pop()?.toLowerCase()
+  const contentType = imageTypesByExtension[extension]
+  if (!contentType) return null
+
+  const declaredType = file.type.toLowerCase()
+  if (
+    declaredType &&
+    declaredType !== contentType &&
+    !(contentType === 'image/jpeg' && declaredType === 'image/jpg')
+  ) {
+    return null
+  }
+  return contentType
+}
+
+const isValidHttpUrl = (value) => {
+  if (!value) return true
+  if (value.length > 2048) return false
+
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol)
+  } catch {
+    return false
+  }
+}
 
 const normalizeProject = (project) => ({
   ...emptyProject,
   ...project,
+  summary: typeof project?.summary === 'string' ? project.summary : '',
+  description: typeof project?.description === 'string' ? project.description : '',
+  image_url: typeof project?.image_url === 'string' ? project.image_url : '',
+  project_url: typeof project?.project_url === 'string' ? project.project_url : '',
+  source_url: typeof project?.source_url === 'string' ? project.source_url : '',
   technologies: Array.isArray(project?.technologies)
     ? project.technologies.join(', ')
     : '',
@@ -62,6 +102,7 @@ function AdminProjects() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -69,6 +110,13 @@ function AdminProjects() {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(emptyProject)
   const [formError, setFormError] = useState('')
+  const [formNotice, setFormNotice] = useState('')
+  const [imageError, setImageError] = useState('')
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState('')
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const imageInputRef = useRef(null)
+  const previewUrlRef = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -96,19 +144,43 @@ function AdminProjects() {
     }
   }, [reloadKey])
 
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+      }
+    },
+    [],
+  )
+
+  const clearImageSelection = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+    }
+    if (imageInputRef.current) imageInputRef.current.value = ''
+    setImageFile(null)
+    setImagePreview('')
+    setImageError('')
+  }
+
   const openAddForm = () => {
+    clearImageSelection()
     setEditingId(null)
     setForm(emptyProject)
     setFormError('')
+    setFormNotice('')
     setError('')
     setNotice('')
     setIsFormOpen(true)
   }
 
   const openEditForm = (project) => {
+    clearImageSelection()
     setEditingId(project.id)
     setForm(normalizeProject(project))
     setFormError('')
+    setFormNotice('')
     setError('')
     setNotice('')
     setIsFormOpen(true)
@@ -116,10 +188,38 @@ function AdminProjects() {
 
   const closeForm = () => {
     if (saving) return
+    clearImageSelection()
     setIsFormOpen(false)
     setEditingId(null)
     setForm(emptyProject)
     setFormError('')
+    setFormNotice('')
+  }
+
+  const handleImageSelect = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    clearImageSelection()
+    setFormError('')
+    setFormNotice('')
+    const contentType = getImageContentType(file)
+    if (!contentType) {
+      setImageError('Choose a JPG, JPEG, PNG, or WebP image.')
+      return
+    }
+    if (file.size === 0 || file.size > MAX_IMAGE_SIZE) {
+      setImageError('Image size must be greater than 0 and no more than 5 MB.')
+      return
+    }
+
+    const previewUrl = URL.createObjectURL(file)
+    previewUrlRef.current = previewUrl
+    setImageFile(file)
+    setImagePreview(previewUrl)
+    setFormError('')
+    setImageError('')
+    setFormNotice('')
   }
 
   const handleChange = (event) => {
@@ -129,62 +229,112 @@ function AdminProjects() {
       [name]: type === 'checkbox' ? checked : value,
     }))
     setFormError('')
+    setFormNotice('')
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setFormError('')
+    setFormNotice('')
     setError('')
     setNotice('')
+    if (imageError) return
 
-    const title = form.title.trim()
-    const slug = form.slug.trim()
-    if (!title) {
-      setFormError('Project title is required.')
-      return
-    }
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-      setFormError('Slug must use lowercase letters, numbers, and single hyphens only.')
-      return
-    }
-    if (form.started_on && form.completed_on && form.completed_on < form.started_on) {
-      setFormError('Completion date cannot be earlier than start date.')
-      return
-    }
+    let payload
+    try {
+      const title = form.title.trim()
+      const slug = form.slug.trim()
+      if (!title) {
+        setFormError('Project title is required.')
+        return
+      }
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+        setFormError('Slug must use lowercase letters, numbers, and single hyphens only.')
+        return
+      }
+      for (const [field, label] of [
+        ['image_url', 'Image URL'],
+        ['project_url', 'Project URL'],
+        ['source_url', 'Source code URL'],
+      ]) {
+        if (!isValidHttpUrl(form[field].trim())) {
+          setFormError(`${label} must be a valid HTTP or HTTPS URL no longer than 2048 characters.`)
+          return
+        }
+      }
+      if (form.started_on && form.completed_on && form.completed_on < form.started_on) {
+        setFormError('Completion date cannot be earlier than start date.')
+        return
+      }
 
-    const sortOrder = Number(form.sort_order)
-    if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 2147483647) {
-      setFormError('Sort order must be a non-negative whole number.')
-      return
-    }
+      const sortOrder = Number(form.sort_order)
+      if (
+        form.sort_order === '' ||
+        !Number.isInteger(sortOrder) ||
+        sortOrder < 0 ||
+        sortOrder > 2147483647
+      ) {
+        setFormError('Sort order must be a non-negative whole number.')
+        return
+      }
 
-    const technologies = form.technologies
-      .split(',')
-      .map((technology) => technology.trim())
-      .filter(Boolean)
-    if (technologies.length > 50) {
-      setFormError('Enter no more than 50 technologies.')
-      return
-    }
+      const technologies = form.technologies
+        .split(',')
+        .map((technology) => technology.trim())
+        .filter(Boolean)
+      if (technologies.length > 50) {
+        setFormError('Enter no more than 50 technologies.')
+        return
+      }
 
-    const payload = {
-      title,
-      slug,
-      summary: form.summary.trim(),
-      description: form.description.trim(),
-      image_url: form.image_url.trim(),
-      project_url: form.project_url.trim(),
-      source_url: form.source_url.trim(),
-      technologies,
-      status: form.status,
-      started_on: form.started_on || null,
-      completed_on: form.completed_on || null,
-      is_featured: form.is_featured,
-      sort_order: sortOrder,
+      payload = {
+        title,
+        slug,
+        summary: form.summary.trim(),
+        description: form.description.trim(),
+        image_url: form.image_url.trim(),
+        project_url: form.project_url.trim(),
+        source_url: form.source_url.trim(),
+        technologies,
+        status: form.status,
+        started_on: form.started_on || null,
+        completed_on: form.completed_on || null,
+        is_featured: form.is_featured,
+        sort_order: sortOrder,
+      }
+    } catch (validationError) {
+      setFormError(validationError.message || 'Unable to validate the project.')
+      return
     }
 
     setSaving(true)
+    let imageUploaded = false
     try {
+      if (imageFile) {
+        const contentType = getImageContentType(imageFile)
+        if (!contentType || imageFile.size === 0 || imageFile.size > MAX_IMAGE_SIZE) {
+          throw new Error('Choose a valid JPG, JPEG, PNG, or WebP image no larger than 5 MB.')
+        }
+
+        setUploadingImage(true)
+        const uploadResponse = await adminRequest('/api/admin/projects/images', {
+          method: 'POST',
+          headers: { 'Content-Type': contentType },
+          body: imageFile,
+        })
+        const uploadedImageUrl = uploadResponse?.data?.image_url
+        if (typeof uploadedImageUrl !== 'string' || !uploadedImageUrl) {
+          throw new Error('The server did not return the uploaded image URL.')
+        }
+
+        imageUploaded = true
+        payload.image_url = uploadedImageUrl
+        setForm((current) => ({ ...current, image_url: uploadedImageUrl }))
+        clearImageSelection()
+        setFormNotice('Image uploaded. Saving project…')
+        setUploadingImage(false)
+      }
+
       const response = await adminRequest(
         editingId ? `/api/admin/projects/${editingId}` : '/api/admin/projects',
         {
@@ -202,18 +352,25 @@ function AdminProjects() {
       )
       setIsFormOpen(false)
       setEditingId(null)
+      clearImageSelection()
       setForm(emptyProject)
       setNotice(response?.message || 'Project saved.')
     } catch (saveError) {
       setFormError(saveError.message || 'Unable to save the project.')
+      if (imageUploaded) {
+        setFormNotice('Image uploaded. Submit again to save it with this project.')
+      }
     } finally {
+      setUploadingImage(false)
       setSaving(false)
     }
   }
 
-  const handleDelete = async (project) => {
-    if (!window.confirm(`Delete the project "${project.title}"?`)) return
+  const handleDelete = (project) => setDeleteTarget(project)
 
+  const confirmDelete = async () => {
+    const project = deleteTarget
+    if (!project) return
     setDeletingId(project.id)
     setError('')
     setNotice('')
@@ -227,6 +384,7 @@ function AdminProjects() {
       setError(deleteError.message || 'Unable to delete the project.')
     } finally {
       setDeletingId(null)
+      setDeleteTarget(null)
     }
   }
 
@@ -459,16 +617,24 @@ function AdminProjects() {
               </button>
             </div>
 
-            {formError && (
+            {(formError || imageError) && (
               <p
                 className="mb-5 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
                 role="alert"
               >
-                {formError}
+                {formError || imageError}
+              </p>
+            )}
+            {formNotice && (
+              <p
+                className="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200"
+                role="status"
+              >
+                {formNotice}
               </p>
             )}
 
-            <form onSubmit={handleSubmit}>
+            <form noValidate onSubmit={handleSubmit}>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="project-title" className="mb-2 block text-sm font-medium text-slate-200">
@@ -530,9 +696,54 @@ function AdminProjects() {
                     placeholder="Describe the project, your role, and its impact"
                   />
                 </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="project-image-file" className="mb-2 block text-sm font-medium text-slate-200">
+                    Upload project image
+                  </label>
+                  <input
+                    ref={imageInputRef}
+                    id="project-image-file"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    onChange={handleImageSelect}
+                    disabled={saving}
+                    className={`${controlClassName} file:mr-3 file:rounded-lg file:border-0 file:bg-blue-400/10 file:px-3 file:py-2 file:text-sm file:font-medium file:text-blue-200`}
+                  />
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    JPG, JPEG, PNG, or WebP. Maximum file size: 5 MB. Upload starts when you save the project.
+                  </p>
+                  {(imagePreview || form.image_url) && (
+                    <div className="mt-4 max-w-md overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
+                      <img
+                        src={imagePreview || form.image_url}
+                        alt="Project image preview"
+                        className="aspect-[16/9] w-full object-cover"
+                      />
+                      {imageFile && (
+                        <p className="border-t border-white/10 px-3 py-2 text-xs text-slate-400">
+                          {imageFile.name} · {(imageFile.size / (1024 * 1024)).toFixed(2)} MB
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <ConfirmDialog
+                    open={Boolean(deleteTarget)}
+                    title="Delete project?"
+                    description={
+                      deleteTarget
+                        ? `This will permanently remove ${deleteTarget.title} and its portfolio details.`
+                        : ''
+                    }
+                    confirmLabel="Delete project"
+                    busy={deletingId !== null}
+                    onCancel={() => setDeleteTarget(null)}
+                    onConfirm={confirmDelete}
+                  />
+                </div>
                 <div>
                   <label htmlFor="project-image-url" className="mb-2 block text-sm font-medium text-slate-200">
-                    Image URL
+                    Image URL (optional)
                   </label>
                   <input
                     id="project-image-url"
@@ -676,7 +887,13 @@ function AdminProjects() {
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving && <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />}
-                  {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add project'}
+                  {uploadingImage
+                    ? 'Uploading image…'
+                    : saving
+                      ? 'Saving project…'
+                      : editingId
+                        ? 'Save changes'
+                        : 'Add project'}
                 </button>
               </div>
             </form>

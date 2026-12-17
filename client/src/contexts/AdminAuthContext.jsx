@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   adminRequest,
   clearAdminToken,
   readAdminToken,
   saveAdminToken,
 } from '../lib/adminApi.js'
+import { completeAdminLogout } from '../lib/adminLogout.js'
 import { AdminAuthContext } from './adminAuth.js'
 
 export function AdminAuthProvider({ children }) {
+  const logoutInProgress = useRef(false)
   const [auth, setAuth] = useState(() => {
     const token = readAdminToken()
     return {
@@ -70,9 +72,24 @@ export function AdminAuthProvider({ children }) {
     setAuth({ token, admin, status: 'authenticated' })
   }
 
-  const logout = () => {
-    clearAdminToken()
-    setAuth({ token: null, admin: null, status: 'unauthenticated' })
+  const logout = async ({ revoke = true } = {}) => {
+    if (logoutInProgress.current) {
+      return true
+    }
+    logoutInProgress.current = true
+    const token = auth.token || readAdminToken()
+
+    try {
+      return await completeAdminLogout({
+        token,
+        revoke,
+        clearToken: clearAdminToken,
+        setAuth,
+        request: adminRequest,
+      })
+    } finally {
+      logoutInProgress.current = false
+    }
   }
 
   const value = { ...auth, login, logout }

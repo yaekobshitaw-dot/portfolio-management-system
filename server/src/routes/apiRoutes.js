@@ -1,4 +1,6 @@
 import { Router } from "express";
+import adminAccountRoutes from "./adminAccountRoutes.js";
+import adminDashboardRoutes from "./adminDashboardRoutes.js";
 import adminEducationRoutes from "./adminEducationRoutes.js";
 import adminExperiencesRoutes from "./adminExperiencesRoutes.js";
 import adminMessagesRoutes from "./adminMessagesRoutes.js";
@@ -13,6 +15,8 @@ import portfolioRoutes from "./portfolioRoutes.js";
 const router = Router();
 
 router.use("/auth", authRoutes);
+router.use("/admin/account", adminAccountRoutes);
+router.use("/admin/dashboard", adminDashboardRoutes);
 router.use("/admin/education", adminEducationRoutes);
 router.use("/admin/experiences", adminExperiencesRoutes);
 router.use("/admin/messages", adminMessagesRoutes);

@@ -3,11 +3,16 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  Atom,
   BriefcaseBusiness,
+  CodeXml,
+  Database,
   GraduationCap,
   LoaderCircle,
   Mail,
   MapPin,
+  Server,
+  Wind,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import EditorialHeading from '../components/EditorialHeading.jsx'
@@ -32,7 +37,13 @@ const emptyCollections = {
   experiences: [],
   services: [],
 }
-const currentYear = new Date().getFullYear()
+const technologies = [
+  { label: 'React JS', Icon: Atom },
+  { label: 'Node.js', Icon: Server },
+  { label: 'PostgreSQL', Icon: Database },
+  { label: 'Tailwind CSS', Icon: Wind },
+  { label: 'GitHub', Icon: CodeXml },
+]
 
 const formatDate = (date) =>
   date
@@ -57,14 +68,12 @@ function CollectionState({ loading, error, empty, label }) {
 }
 
 function Home() {
-  const { profile, loading: profileLoading, error: profileError } = useProfile()
+  const { profile, settings, loading: profileLoading, error: profileError } = useProfile()
   const [collections, setCollections] = useState(emptyCollections)
   const [collectionErrors, setCollectionErrors] = useState({})
   const [collectionsLoading, setCollectionsLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
-  const name = formatDisplayName(profile?.full_name)
-  const [firstName, ...remainingName] = name.split(/\s+/)
-  const lastName = remainingName.join(' ')
+  const name = formatDisplayName(profile?.full_name, '')
   const skillsByCategory = collections.skills.reduce((groups, skill) => {
     const category = skill.category?.trim() || 'Other'
     if (!groups[category]) groups[category] = []
@@ -89,10 +98,15 @@ function Home() {
     (cvContent
       ? `data:text/plain;charset=utf-8,${encodeURIComponent(cvContent)}`
       : null)
+  const websiteAddress = profile?.website_url || import.meta.env.VITE_SITE_URL || ''
   const socialLinks = [
     profile?.github_url && { label: 'GitHub', href: profile.github_url },
     profile?.linkedin_url && { label: 'LinkedIn', href: profile.linkedin_url },
     profile?.website_url && { label: 'Website', href: profile.website_url },
+    settings?.social_twitter_url && { label: 'X / Twitter', href: settings.social_twitter_url },
+    settings?.social_instagram_url && { label: 'Instagram', href: settings.social_instagram_url },
+    settings?.social_facebook_url && { label: 'Facebook', href: settings.social_facebook_url },
+    settings?.social_youtube_url && { label: 'YouTube', href: settings.social_youtube_url },
   ].filter(Boolean)
 
   useEffect(() => {
@@ -140,8 +154,70 @@ function Home() {
     <div className="portfolio-home">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-hero-grid">
-          <div className="hero-utility-row">
-            <p>Portfolio <span>/</span> {currentYear}</p>
+          <div className="hero-visual">
+            <ProfileAvatar
+              avatarUrl={profile?.avatar_url}
+              name={name}
+              shape="rounded"
+              fit="contain"
+              zoomable
+              unframed
+              className="hero-photo"
+            />
+          </div>
+
+          <div className="hero-content">
+            <p className="hero-kicker"><span /> Welcome to my Portfolio</p>
+            <p className="hero-overline">Professional Portfolio</p>
+            <h1 id="home-title" className="hero-heading">
+              {name || (profileLoading ? 'Loading profile…' : 'Portfolio')}<span>.</span>
+            </h1>
+            {profile?.headline && <p className="hero-role">{profile.headline}</p>}
+            <div className="hero-introduction">
+              {profile?.bio && <p>{profile.bio}</p>}
+              {profileLoading && <p className="hero-loading">Loading profile details…</p>}
+              {profileError && (
+                <p className="hero-loading" role="status">Profile details are unavailable right now.</p>
+              )}
+            </div>
+
+            <div className="hero-technologies" aria-label="Technology toolkit">
+              <p>Technologies</p>
+              <ul>
+                {technologies.map(({ label, Icon }) => (
+                  <li key={label}>
+                    <Icon size={17} aria-hidden="true" />
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="hero-actions">
+              <a className="portfolio-button portfolio-button-primary" href="#projects">
+                View My Work <ArrowRight size={17} aria-hidden="true" />
+              </a>
+              {cvUrl && (
+                <a
+                  className="portfolio-button portfolio-button-quiet"
+                  href={cvUrl}
+                  download={profile?.resume_url ? undefined : `${(name || 'Portfolio').replace(/\s+/g, '-')}-CV.txt`}
+                  target={profile?.resume_url ? '_blank' : undefined}
+                  rel={profile?.resume_url ? 'noreferrer' : undefined}
+                >
+                  Download CV <ArrowDown size={16} aria-hidden="true" />
+                </a>
+              )}
+            </div>
+
+            {profile?.location && (
+              <p className="hero-location"><MapPin size={14} aria-hidden="true" />{profile.location}</p>
+            )}
+          </div>
+
+          <div className="hero-footer">
+            <span>Scroll to explore <span aria-hidden="true">↓</span></span>
+            {websiteAddress && <p>Find me online <b>{websiteAddress}</b></p>}
             <div className="hero-social-links">
               {profile?.email && <a href={`mailto:${profile.email}`}>Email</a>}
               {socialLinks.map(({ label, href }) => (
@@ -149,67 +225,10 @@ function Home() {
               ))}
             </div>
           </div>
-
-          <div className="hero-composition">
-            <p className="hero-overline">Information Technology student <i /> Full-Stack Developer</p>
-            <h1 id="home-title" className="hero-title" aria-label={name}>
-              <span className="hero-name-line hero-name-first">
-                <span>{firstName}</span>
-                <i aria-hidden="true" />
-              </span>
-              <span className="hero-name-line hero-name-last">
-                <ProfileAvatar
-                  avatarUrl={profile?.avatar_url}
-                  name={name}
-                  shape="circle"
-                  className="hero-portrait"
-                />
-                {lastName && <span>{lastName}</span>}
-                <i aria-hidden="true" />
-              </span>
-            </h1>
-            <div className="hero-copy-row">
-              <p className="hero-role">Full-Stack Developer</p>
-              <div className="hero-introduction">
-                {profile?.bio && <p>{profile.bio}</p>}
-                {profileLoading && <p className="hero-loading">Loading profile…</p>}
-                {profileError && (
-                  <p className="hero-loading" role="status">Profile details are unavailable right now.</p>
-                )}
-                <div className="hero-actions">
-                  <a className="portfolio-button portfolio-button-primary" href="#projects">
-                    Explore projects <ArrowRight size={17} aria-hidden="true" />
-                  </a>
-                  {cvUrl ? (
-                    <a
-                      className="portfolio-button portfolio-button-quiet"
-                      href={cvUrl}
-                      download={profile?.resume_url ? undefined : `${name.replace(/\s+/g, '-')}-CV.txt`}
-                      target={profile?.resume_url ? '_blank' : undefined}
-                      rel={profile?.resume_url ? 'noreferrer' : undefined}
-                    >
-                      Download CV <ArrowDown size={16} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <span className="portfolio-button portfolio-button-quiet" aria-disabled="true">
-                      CV not available
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {profile?.location && (
-            <p className="hero-location"><MapPin size={14} aria-hidden="true" />{profile.location}</p>
-          )}
-          <a className="hero-scroll-link" href="#about" aria-label="Scroll to introduction">
-            Scroll to explore <span aria-hidden="true">↓</span>
-          </a>
         </div>
       </section>
 
-      <section className="editorial-section introduction-section" id="about">
+      <section className="editorial-section introduction-section" id="about" data-reveal>
         <div className="editorial-container intro-grid">
           <EditorialHeading
             index="01"
@@ -218,7 +237,7 @@ function Home() {
             className="intro-heading"
           />
           <div className="intro-copy">
-            <p className="intro-focus">Information Technology student <i /> Full-Stack Developer</p>
+            {profile?.headline && <p className="intro-focus">{profile.headline}</p>}
             {profile?.bio ? (
               <p className="intro-biography">{profile.bio}</p>
             ) : (
@@ -234,7 +253,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="editorial-section projects-section" id="projects">
+      <section className="editorial-section projects-section" id="projects" data-reveal>
         <div className="editorial-container">
           <div className="section-heading-row">
             <EditorialHeading
@@ -259,7 +278,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="editorial-section skills-section" id="skills">
+      <section className="editorial-section skills-section" id="skills" data-reveal>
         <div className="editorial-container skills-layout">
           <EditorialHeading
             index="03"
@@ -274,8 +293,13 @@ function Home() {
               empty={collections.skills.length === 0}
               label="skills"
             />
-            {Object.entries(skillsByCategory).map(([category, skills]) => (
-              <div className="skill-category-row" key={category}>
+            {Object.entries(skillsByCategory).map(([category, skills], index) => (
+              <div
+                className="skill-category-row"
+                key={category}
+                data-reveal
+                style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
+              >
                 <h3>{category}</h3>
                 <ul>
                   {skills.map((skill) => (
@@ -294,7 +318,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="editorial-section records-section" id="education">
+      <section className="editorial-section records-section" id="education" data-reveal>
         <div className="editorial-container records-layout">
           <EditorialHeading
             index="04"
@@ -310,7 +334,12 @@ function Home() {
               label="education records"
             />
             {collections.education.map((record, index) => (
-              <article className="record-row" key={`${record.institution}-${record.start_date || index}`}>
+              <article
+                className="record-row"
+                key={`${record.institution}-${record.start_date || index}`}
+                data-reveal
+                style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
+              >
                 <GraduationCap size={19} aria-hidden="true" />
                 <div>
                   <h3>{record.degree || record.field_of_study || 'Education'}</h3>
@@ -332,7 +361,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="editorial-section experience-section" id="experience">
+      <section className="editorial-section experience-section" id="experience" data-reveal>
         <div className="editorial-container records-layout">
           <EditorialHeading
             index="05"
@@ -348,7 +377,12 @@ function Home() {
               label="experience records"
             />
             {collections.experiences.map((record, index) => (
-              <article className="record-row" key={`${record.company}-${record.job_title}-${index}`}>
+              <article
+                className="record-row"
+                key={`${record.company}-${record.job_title}-${index}`}
+                data-reveal
+                style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
+              >
                 <BriefcaseBusiness size={19} aria-hidden="true" />
                 <div>
                   <h3>{record.job_title}</h3>
@@ -372,7 +406,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="editorial-section services-section" id="services">
+      <section className="editorial-section services-section" id="services" data-reveal>
         <div className="editorial-container">
           <div className="section-heading-row">
             <EditorialHeading
@@ -393,7 +427,12 @@ function Home() {
           />
           <div className="service-index">
             {collections.services.map((service, index) => (
-              <article className="service-index-row" key={service.id || `${service.title}-${index}`}>
+              <article
+                className="service-index-row"
+                key={service.id || `${service.title}-${index}`}
+                data-reveal
+                style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
+              >
                 <span>{String(index + 1).padStart(2, '0')}</span>
                 <h3>{service.title}</h3>
                 {service.description && <p>{service.description}</p>}
@@ -404,10 +443,14 @@ function Home() {
         </div>
       </section>
 
-      <section className="contact-invitation" id="contact">
+      <section className="contact-invitation home-contact-invitation" id="contact" data-reveal>
+        <svg className="home-contact-wave" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 104C244 16 418 184 689 97s475-98 751-12" fill="none" stroke="#1687d9" strokeOpacity=".55" strokeWidth="2" />
+          <path d="M0 108C244 20 418 188 689 101s475-98 751-12" fill="none" stroke="#38bdf8" strokeOpacity=".15" strokeWidth="15" />
+        </svg>
         <div className="editorial-container contact-invitation-inner">
           <p className="editorial-kicker"><span className="editorial-index">07</span>Contact</p>
-          <h2>Have something in mind<span>?</span></h2>
+          <h2>Let&apos;s Build Something <span>Great Together</span></h2>
           <div className="contact-invitation-bottom">
             <p>Start a conversation about a project, collaboration, or opportunity.</p>
             <Link to="/contact" aria-label="Get in touch">

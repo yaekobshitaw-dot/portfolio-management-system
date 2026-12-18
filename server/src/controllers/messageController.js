@@ -9,7 +9,11 @@ const invalidMessage = (res, message) =>
     error: { message },
   });
 
-export const createMessage = async (req, res) => {
+const isUuid = (value) =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+export const createMessageHandler = (db) => async (req, res) => {
   const input = req.body;
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return invalidMessage(res, "A JSON object is required.");
@@ -40,17 +44,85 @@ export const createMessage = async (req, res) => {
     return invalidMessage(res, "body must be a non-empty string of at most 5000 characters.");
   }
 
-  const { rows } = await pool.query(
-    `INSERT INTO public.messages (sender_name, sender_email, subject, body)
-     VALUES ($1, $2, $3, $4)
+  const idempotencyKey = req.get?.("Idempotency-Key") ||
+    req.headers?.["idempotency-key"] ||
+    null;
+  if (idempotencyKey !== null && !isUuid(idempotencyKey)) {
+    return invalidMessage(res, "Idempotency-Key must be a valid UUID.");
+  }
+
+  const normalizedMessage = {
+    sender_name: senderName.trim(),
+    sender_email: senderEmail.trim(),
+    subject: typeof subject === "string" && subject.trim() ? subject.trim() : null,
+    body: body.trim(),
+  };
+  const { rows } = await db.query(
+    `INSERT INTO public.messages
+       (sender_name, sender_email, subject, body, submission_key)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (submission_key) DO NOTHING
      RETURNING id, created_at`,
     [
-      senderName.trim(),
-      senderEmail.trim(),
-      typeof subject === "string" && subject.trim() ? subject.trim() : null,
-      body.trim(),
+      normalizedMessage.sender_name,
+      normalizedMessage.sender_email,
+      normalizedMessage.subject,
+      normalizedMessage.body,
+      idempotencyKey,
     ],
   );
 
-  return res.status(201).json({ success: true, data: rows[0] });
+  const inserted = rows[0];
+  let message = inserted;
+  let status = 201;
+  if (!inserted && idempotencyKey) {
+    const existing = await db.query(
+      `SELECT id, created_at, sender_name, sender_email, subject, body
+       FROM public.messages
+       WHERE submission_key = $1
+       LIMIT 1`,
+      [idempotencyKey],
+    );
+    const priorMessage = existing.rows[0];
+    if (!priorMessage) {
+      throw new Error("Message idempotency record could not be found.");
+    }
+    const matches =
+      priorMessage.sender_name === normalizedMessage.sender_name &&
+      priorMessage.sender_email === normalizedMessage.sender_email &&
+      priorMessage.subject === normalizedMessage.subject &&
+      priorMessage.body === normalizedMessage.body;
+    if (!matches) {
+      return res.status(409).json({
+        success: false,
+        error: { message: "This submission key was already used for a different message." },
+      });
+    }
+    message = priorMessage;
+    status = 200;
+  }
+
+  if (!message) {
+    throw new Error("Message was not returned after successful insertion.");
+  }
+
+  try {
+    await db.query(
+      `INSERT INTO public.admin_notifications (source_message_id, title, message)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (source_message_id) DO NOTHING`,
+      [
+        message.id,
+        "New contact message",
+        `${normalizedMessage.sender_name} sent you a contact message.`,
+      ],
+    );
+  } catch (error) {
+    const code = typeof error?.code === "string" ? error.code : "UNKNOWN";
+    console.error(`[notifications] Contact notification creation failed (code: ${code}).`);
+  }
+
+  return res.status(status).json({ success: true, data: { id: message.id, created_at: message.created_at } });
 };
+
+export const createMessage = createMessageHandler(pool);

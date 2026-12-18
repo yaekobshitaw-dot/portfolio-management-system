@@ -47,7 +47,7 @@ function Experience() {
   }, [reloadKey])
 
   return (
-    <section className="public-route experience-route">
+    <section className="public-route experience-route" data-reveal>
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="ui-page-kicker">Experience</p>
@@ -113,6 +113,8 @@ function Experience() {
               <article
                 key={`${record.company}-${record.job_title}-${record.start_date || index}`}
                 className="relative experience-record rounded-2xl border border-white/10 bg-slate-900/50 p-5 pl-16 sm:p-7 sm:pl-20"
+                data-reveal
+                style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
               >
                 <span className="absolute left-0 top-6 grid size-10 place-items-center rounded-xl border border-blue-400/20 bg-slate-950 text-blue-300 sm:left-2">
                   <BriefcaseBusiness size={18} aria-hidden="true" />

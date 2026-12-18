@@ -47,7 +47,7 @@ function Education() {
   }, [reloadKey])
 
   return (
-    <section className="public-route education-route">
+    <section className="public-route education-route" data-reveal>
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="ui-page-kicker">Education</p>
@@ -112,6 +112,8 @@ function Education() {
               <article
                 key={`${record.institution}-${record.start_date || index}`}
                 className="relative education-record ml-0 rounded-2xl border border-white/10 bg-slate-900/50 p-5 pl-16 sm:p-7 sm:pl-20"
+                data-reveal
+                style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
               >
                 <span className="absolute left-2 top-7 grid size-11 place-items-center rounded-xl border border-blue-400/20 bg-slate-950 text-blue-300 sm:left-2.5">
                   <GraduationCap size={20} aria-hidden="true" />

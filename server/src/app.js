@@ -66,7 +66,7 @@ const corsMiddleware = cors({
     callback(null, !origin || allowedOrigins.has(origin));
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
 });
 
 app.set("trust proxy", trustProxyHops);
@@ -86,7 +86,7 @@ app.use((req, res, next) => {
   }
   return corsMiddleware(req, res, next);
 });
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "512kb" }));
 
 const redactSensitiveValues = (message) => {
   const sensitiveValues = Object.entries(process.env)

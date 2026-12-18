@@ -16,6 +16,8 @@ const pageTitles = {
   '/admin/experience': 'Experience',
   '/admin/services': 'Services',
   '/admin/messages': 'Messages',
+  '/admin/blog': 'Blog management',
+  '/admin/notifications': 'Notifications',
   '/admin/account/change-password': 'Change password',
 }
 

@@ -57,7 +57,7 @@ function Skills() {
   }, [])
 
   return (
-    <section className="public-route skills-route">
+    <section className="public-route skills-route" data-reveal>
       <div className="max-w-2xl">
         <p className="ui-page-kicker">Skills</p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
@@ -107,13 +107,15 @@ function Skills() {
           </div>
         ) : (
           <div className="grid gap-5 md:grid-cols-2">
-            {skillGroups.map(({ title, skills: groupSkills }) => {
+            {skillGroups.map(({ title, skills: groupSkills }, index) => {
               const Icon = getCategoryIcon(title)
 
               return (
                 <article
                   key={title}
                   className="skills-group rounded-2xl border border-white/10 bg-slate-900/50 p-6 sm:p-8"
+                  data-reveal
+                  style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
                 >
                   <div className="flex items-center gap-4">
                     <span className="grid size-12 place-items-center rounded-xl bg-blue-500/10 text-blue-300">

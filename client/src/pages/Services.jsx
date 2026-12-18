@@ -71,7 +71,7 @@ function Services() {
   }, [reloadKey])
 
   return (
-    <section className="public-route services-route">
+    <section className="public-route services-route" data-reveal>
       <div className="max-w-2xl">
         <p className="ui-page-kicker">Services</p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
@@ -129,6 +129,8 @@ function Services() {
                 <article
                   key={service.id || `${service.title}-${index}`}
                   className="service-page-row group"
+                  data-reveal
+                  style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
                 >
                   <span className="service-page-number">{number}</span>
                   <div>

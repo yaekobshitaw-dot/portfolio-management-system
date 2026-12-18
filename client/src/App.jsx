@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import GuestRoute from './components/admin/GuestRoute.jsx'
 import ProtectedRoute from './components/admin/ProtectedRoute.jsx'
@@ -23,15 +24,29 @@ import Projects from './pages/Projects.jsx'
 import AdminProfile from './pages/admin/AdminProfile.jsx'
 import AdminEducation from './pages/admin/AdminEducation.jsx'
 import AdminSkills from './pages/admin/AdminSkills.jsx'
+import AdminSettings from './pages/admin/AdminSettings.jsx'
 import Services from './pages/Services.jsx'
 import Skills from './pages/Skills.jsx'
+
+const AdminBlog = lazy(() => import('./pages/admin/AdminBlog.jsx'))
+const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications.jsx'))
+const Blog = lazy(() => import('./pages/Blog.jsx'))
+const BlogPost = lazy(() => import('./pages/BlogPost.jsx'))
+
+function LazyPageFallback() {
+  return (
+    <div role="status" className="grid min-h-64 place-items-center text-sm text-slate-400">
+      Loading page…
+    </div>
+  )
+}
 
 function App() {
   return (
     <BrowserRouter>
-      <SeoManager />
       <AdminAuthProvider>
         <ProfileProvider>
+          <SeoManager />
           <Routes>
             <Route
               path="/admin/login"
@@ -52,6 +67,23 @@ function App() {
               <Route index element={<AdminDashboard />} />
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="profile" element={<AdminProfile />} />
+              <Route path="settings" element={<AdminSettings />} />
+              <Route
+                path="blog"
+                element={
+                  <Suspense fallback={<LazyPageFallback />}>
+                    <AdminBlog />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="notifications"
+                element={
+                  <Suspense fallback={<LazyPageFallback />}>
+                    <AdminNotifications />
+                  </Suspense>
+                }
+              />
               <Route path="education" element={<AdminEducation />} />
               <Route path="skills" element={<AdminSkills />} />
               <Route path="projects" element={<AdminProjects />} />
@@ -64,6 +96,22 @@ function App() {
             <Route element={<MainLayout />}>
               <Route index element={<Home />} />
               <Route path="about" element={<About />} />
+              <Route
+                path="blog"
+                element={
+                  <Suspense fallback={<LazyPageFallback />}>
+                    <Blog />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="blog/:slug"
+                element={
+                  <Suspense fallback={<LazyPageFallback />}>
+                    <BlogPost />
+                  </Suspense>
+                }
+              />
               <Route path="education" element={<Education />} />
               <Route path="skills" element={<Skills />} />
               <Route path="projects" element={<Projects />} />

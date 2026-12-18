@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useProfile } from '../contexts/profileContext.js'
@@ -10,23 +10,43 @@ const navigation = [
   { label: 'Expertise', to: '/skills' },
   { label: 'Projects', to: '/projects' },
   { label: 'Services', to: '/services' },
+  { label: 'Blog', to: '/blog' },
   { label: 'Contact', to: '/contact' },
   { label: 'Admin Login', to: '/admin/login' },
 ]
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { profile } = useProfile()
+  const [isScrolled, setIsScrolled] = useState(false)
+  const { profile, settings } = useProfile()
   const name = formatDisplayName(profile?.full_name)
+  const brandName = settings?.website_name || name
 
   const closeMenu = () => setMenuOpen(false)
 
+  useEffect(() => {
+    const updateScrollState = () => {
+      setIsScrolled((current) => {
+        const next = window.scrollY > 8
+        return current === next ? current : next
+      })
+    }
+
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [])
+
   return (
-    <header className="site-nav" id="top">
+    <header className={`site-nav${isScrolled ? ' is-scrolled' : ''}`} id="top">
       <nav className="site-nav-inner" aria-label="Main navigation">
-        <Link to="/" onClick={closeMenu} className="site-brand" aria-label={`${name}, home`}>
-          <span className="site-brand-mark" aria-hidden="true">F.</span>
-          <span>{name}</span>
+        <Link to="/" onClick={closeMenu} className="site-brand" aria-label={`${brandName}, home`}>
+          {settings?.logo_url ? (
+            <img className="site-brand-mark site-brand-logo" src={settings.logo_url} alt="" />
+          ) : (
+            <span className="site-brand-mark" aria-hidden="true">{name.slice(0, 1) || 'P'}.</span>
+          )}
+          <span>{brandName}</span>
         </Link>
 
         <div className="site-nav-links">

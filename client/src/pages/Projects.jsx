@@ -42,7 +42,7 @@ function Projects() {
   }
 
   return (
-    <section className="public-route projects-route">
+    <section className="public-route projects-route" data-reveal>
       <div className="editorial-container">
         <EditorialHeading
           headingLevel="h1"

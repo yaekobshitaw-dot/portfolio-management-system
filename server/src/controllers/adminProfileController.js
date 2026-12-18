@@ -92,7 +92,12 @@ const validateProfile = (body) => {
         return { error: `${field} must be a valid HTTP or HTTPS URL.` };
       }
 
-      if (!["http:", "https:"].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
+      if (
+        !["http:", "https:"].includes(parsedUrl.protocol) ||
+        !parsedUrl.hostname ||
+        parsedUrl.username ||
+        parsedUrl.password
+      ) {
         return { error: `${field} must be a valid HTTP or HTTPS URL.` };
       }
     }

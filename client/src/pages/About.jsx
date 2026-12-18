@@ -50,14 +50,16 @@ function About() {
   }, [])
 
   return (
-    <section className="public-route about-route">
+    <section className="public-route about-route" data-reveal>
       <div className="editorial-container">
         <div className="about-hero">
-          <div className="about-photo-wrap">
+          <div className="about-photo-wrap" data-reveal>
             <ProfileAvatar
               avatarUrl={profile?.avatar_url}
               name={name}
               shape="circle"
+              fit="contain"
+              zoomable
               className="about-photo"
             />
             <span className="about-photo-caption">Profile / {name}</span>
@@ -86,7 +88,7 @@ function About() {
         </div>
 
         <div className="about-data-grid">
-          <section className="about-data-block">
+          <section className="about-data-block" data-reveal>
             <EditorialHeading index="02" eyebrow="Education" title="Study" />
             {loading ? (
               <p className="editorial-state">Loading education…</p>
@@ -108,7 +110,7 @@ function About() {
             <Link to="/education" className="editorial-link">View education <ArrowUpRight size={15} /></Link>
           </section>
 
-          <section className="about-data-block">
+          <section className="about-data-block" data-reveal>
             <EditorialHeading index="03" eyebrow="Experience" title="Practice" />
             {loading ? (
               <p className="editorial-state">Loading experience…</p>
@@ -130,7 +132,7 @@ function About() {
             <Link to="/experience" className="editorial-link">View experience <ArrowUpRight size={15} /></Link>
           </section>
 
-          <section className="about-data-block about-skills-block">
+          <section className="about-data-block about-skills-block" data-reveal>
             <EditorialHeading index="04" eyebrow="Technical skills" title="Toolkit" />
             {loading ? (
               <p className="editorial-state">Loading skills…</p>

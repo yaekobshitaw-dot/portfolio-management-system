@@ -414,6 +414,7 @@ function AdminDashboard() {
           <ProfileAvatar
             avatarUrl={profile?.avatar_url}
             name={displayName}
+            zoomable
             className="size-14 border-white/10 bg-slate-950 text-base"
           />
           <div className="min-w-0">

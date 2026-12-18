@@ -26,7 +26,12 @@ function ProjectList({ projects, startIndex = 0 }) {
         )
 
         return (
-          <article className="project-index-row" key={project.slug || project.title}>
+          <article
+            className="project-index-row"
+            key={project.slug || project.title}
+            data-reveal
+            style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }}
+          >
             <span className="project-index-number" aria-hidden="true">{projectNumber}</span>
             <div className="project-index-copy">
               <p className="project-index-status">{project.status?.replaceAll('_', ' ') || 'Project'}</p>

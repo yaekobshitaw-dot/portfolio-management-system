@@ -8,6 +8,9 @@ import {
   KeyRound,
   MessageSquare,
   ArrowUpRight,
+  Settings,
+  Bell,
+  BookOpen,
   UserRound,
   Wrench,
   X,
@@ -16,6 +19,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import ProfileAvatar from '../ProfileAvatar.jsx'
 import { useAdminAuth } from '../../contexts/adminAuth.js'
 import { useProfile } from '../../contexts/profileContext.js'
+import { useAdminNotifications } from '../../contexts/adminNotifications.js'
 import { logoutAndRedirect } from '../../lib/adminLogout.js'
 
 const navigation = [
@@ -27,12 +31,16 @@ const navigation = [
   { label: 'Experience', icon: BriefcaseBusiness, to: '/admin/experiences' },
   { label: 'Services', icon: Wrench, to: '/admin/services' },
   { label: 'Messages', icon: MessageSquare, to: '/admin/messages' },
+  { label: 'Blog Management', icon: BookOpen, to: '/admin/blog' },
+  { label: 'Notifications', icon: Bell, to: '/admin/notifications' },
+  { label: 'Settings', icon: Settings, to: '/admin/settings' },
   { label: 'Change Password', icon: KeyRound, to: '/admin/account/change-password' },
 ]
 
 function AdminSidebar({ isOpen, onClose }) {
   const { admin, logout } = useAdminAuth()
   const { profile } = useProfile()
+  const { unreadCount, error: notificationError } = useAdminNotifications()
   const navigate = useNavigate()
   const displayName = admin?.full_name || profile?.full_name || 'Administrator'
 
@@ -108,6 +116,17 @@ function AdminSidebar({ isOpen, onClose }) {
                     aria-hidden="true"
                   />
                   {label}
+                  {label === 'Notifications' && unreadCount > 0 && (
+                    <span
+                      className="ml-auto min-w-5 rounded-full bg-blue-500 px-1.5 py-0.5 text-center text-[10px] font-semibold text-white"
+                      aria-label={`${unreadCount} unread notifications`}
+                    >
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                  {label === 'Notifications' && notificationError && unreadCount === 0 && (
+                    <span className="ml-auto text-[10px] text-rose-300" title={notificationError}>!</span>
+                  )}
                 </>
               )}
             </NavLink>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useProfile } from '../contexts/profileContext.js'
 
 const publicPages = {
   '/': {
@@ -36,6 +37,11 @@ const publicPages = {
     title: 'Services | Fantaw Shitaw',
     description:
       'Explore web development services from Fantaw Shitaw, from responsive interfaces and robust functionality to complete digital products.',
+  },
+  '/blog': {
+    title: 'Blog | Fantaw Shitaw',
+    description:
+      'Read articles and notes from Fantaw Shitaw on building thoughtful, reliable digital experiences.',
   },
   '/contact': {
     title: 'Contact | Fantaw Shitaw',
@@ -93,18 +99,36 @@ function setCanonical(url) {
 
 function SeoManager() {
   const { pathname } = useLocation()
+  const { settings } = useProfile()
   const normalizedPath = pathname === '/' ? pathname : pathname.replace(/\/+$/, '')
 
   useEffect(() => {
     const isAdmin = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
+    const isBlogArticle = normalizedPath.startsWith('/blog/') && normalizedPath !== '/blog/'
     const page = Object.prototype.hasOwnProperty.call(publicPages, normalizedPath)
       ? publicPages[normalizedPath]
       : null
+
+
 
     if (isAdmin) {
       document.title = 'Admin | Fantaw Shitaw'
       setMeta('name', 'description', 'Private portfolio administration area.')
       setMeta('name', 'robots', 'noindex,nofollow,noarchive')
+      setCanonical(null)
+      openGraphProperties.forEach((name) => setMeta('property', name, null))
+      twitterMetaNames.forEach((name) => setMeta('name', name, null))
+      return
+    }
+
+    if (isBlogArticle) {
+      return
+    }
+
+    if (settings?.maintenance_mode) {
+      document.title = `Maintenance | ${settings.website_name || 'Portfolio'}`
+      setMeta('name', 'description', settings.maintenance_message)
+      setMeta('name', 'robots', 'noindex,nofollow')
       setCanonical(null)
       openGraphProperties.forEach((name) => setMeta('property', name, null))
       twitterMetaNames.forEach((name) => setMeta('name', name, null))
@@ -123,23 +147,48 @@ function SeoManager() {
 
     const canonicalUrl = siteUrl
       ? `${siteUrl}${normalizedPath === '/' ? '/' : normalizedPath}`
-      : null
-    document.title = page.title
-    setMeta('name', 'description', page.description)
+      : normalizedPath === '/blog'
+        ? `${window.location.origin}/blog`
+        : null
+    const configuredTitle = settings?.seo_title || settings?.website_title
+    const title = configuredTitle
+      ? normalizedPath === '/'
+        ? configuredTitle
+        : `${page.title.split(' | ')[0]} | ${configuredTitle}`
+      : page.title
+    const description = settings?.seo_description
+      || settings?.website_description
+      || page.description
+    const imageUrl = settings?.og_image_url || socialImageUrl
+    const siteName = settings?.website_name || 'Fantaw Shitaw Portfolio'
+    document.title = title
+    document.documentElement.lang = settings?.default_language || 'en'
+    setMeta('name', 'description', description)
+    setMeta('name', 'keywords', settings?.meta_keywords)
     setMeta('name', 'robots', 'index,follow')
     setMeta('property', 'og:type', 'website')
-    setMeta('property', 'og:title', page.title)
-    setMeta('property', 'og:description', page.description)
-    setMeta('property', 'og:site_name', 'Fantaw Shitaw Portfolio')
+    setMeta('property', 'og:title', title)
+    setMeta('property', 'og:description', description)
+    setMeta('property', 'og:site_name', siteName)
     setMeta('property', 'og:locale', 'en_US')
     setMeta('property', 'og:url', canonicalUrl)
-    setMeta('property', 'og:image', socialImageUrl)
-    setMeta('name', 'twitter:card', socialImageUrl ? 'summary_large_image' : 'summary')
-    setMeta('name', 'twitter:title', page.title)
-    setMeta('name', 'twitter:description', page.description)
-    setMeta('name', 'twitter:image', socialImageUrl)
+    setMeta('property', 'og:image', imageUrl)
+    setMeta('name', 'twitter:card', imageUrl ? 'summary_large_image' : 'summary')
+    setMeta('name', 'twitter:title', title)
+    setMeta('name', 'twitter:description', description)
+    setMeta('name', 'twitter:image', imageUrl)
     setCanonical(canonicalUrl)
-  }, [normalizedPath])
+  }, [normalizedPath, settings])
+
+  useEffect(() => {
+    let icon = document.head.querySelector('link[rel="icon"]')
+    if (!icon) {
+      icon = document.createElement('link')
+      icon.rel = 'icon'
+      document.head.append(icon)
+    }
+    icon.href = settings?.favicon_url || '/favicon.svg'
+  }, [settings?.favicon_url])
 
   return null
 }

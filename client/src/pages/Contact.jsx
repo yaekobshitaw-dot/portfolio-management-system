@@ -7,6 +7,7 @@ import {
   LoaderCircle,
   Mail,
   MapPin,
+  Phone,
   Send,
   Globe,
 } from 'lucide-react'
@@ -18,10 +19,40 @@ import { formatDisplayName } from '../lib/formatDisplayName.js'
 const inputClass = 'ui-field mt-2'
 
 function Contact() {
-  const { profile } = useProfile()
+  const { profile, settings } = useProfile()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState(null)
   const submittingRef = useRef(false)
+  const submissionKeyRef = useRef('')
+  const submissionStorageKey = 'portfolio-contact-submission-key'
+
+  const getSubmissionKey = () => {
+    if (!submissionKeyRef.current) {
+      try {
+        submissionKeyRef.current = window.sessionStorage.getItem(submissionStorageKey) || ''
+      } catch {
+        submissionKeyRef.current = ''
+      }
+      if (!submissionKeyRef.current) {
+        submissionKeyRef.current = window.crypto.randomUUID()
+        try {
+          window.sessionStorage.setItem(submissionStorageKey, submissionKeyRef.current)
+        } catch {
+          // Keep the key in memory when session storage is unavailable.
+        }
+      }
+    }
+    return submissionKeyRef.current
+  }
+
+  const resetSubmissionKey = () => {
+    submissionKeyRef.current = ''
+    try {
+      window.sessionStorage.removeItem(submissionStorageKey)
+    } catch {
+      // The next submission will still receive a new in-memory key.
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -41,7 +72,10 @@ function Contact() {
     try {
       const response = await fetch(`${apiBaseUrl}/api/messages`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': getSubmissionKey(),
+        },
         body: JSON.stringify({
           sender_name: formData.get('name'),
           sender_email: formData.get('email'),
@@ -66,6 +100,7 @@ function Contact() {
       }
 
       form.reset()
+      resetSubmissionKey()
       setFeedback({ type: 'success', message: 'Your message has been sent. Thank you for reaching out.' })
     } catch (error) {
       setFeedback({
@@ -89,10 +124,14 @@ function Contact() {
       Icon: BriefcaseBusiness,
     },
     profile?.website_url && { label: 'Website', href: profile.website_url, Icon: Globe },
+    settings?.social_twitter_url && { label: 'X / Twitter', href: settings.social_twitter_url, Icon: Globe },
+    settings?.social_instagram_url && { label: 'Instagram', href: settings.social_instagram_url, Icon: Globe },
+    settings?.social_facebook_url && { label: 'Facebook', href: settings.social_facebook_url, Icon: Globe },
+    settings?.social_youtube_url && { label: 'YouTube', href: settings.social_youtube_url, Icon: Globe },
   ].filter(Boolean)
 
   return (
-    <section className="public-route contact-route">
+    <section className="public-route contact-route" data-reveal>
       <div className="editorial-container">
         <EditorialHeading
           headingLevel="h1"
@@ -104,12 +143,14 @@ function Contact() {
       </div>
 
       <div className="editorial-container contact-layout">
-        <aside className="contact-details-panel">
+        <aside className="contact-details-panel" data-reveal>
           {profile?.avatar_url && (
             <ProfileAvatar
               avatarUrl={profile.avatar_url}
               name={formatDisplayName(profile.full_name)}
               shape="rounded"
+              fit="contain"
+              zoomable
               className="contact-portrait"
             />
           )}
@@ -127,6 +168,17 @@ function Contact() {
                   <Mail size={19} aria-hidden="true" />
                 </span>
                 {profile.email}
+              </a>
+            )}
+            {profile?.phone && (
+              <a
+                href={`tel:${profile.phone}`}
+                className="contact-detail-link flex items-center gap-4 text-sm transition"
+              >
+                <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                  <Phone size={19} aria-hidden="true" />
+                </span>
+                {profile.phone}
               </a>
             )}
             {profile?.location && (
@@ -164,9 +216,13 @@ function Contact() {
         <form
           onSubmit={handleSubmit}
           onChange={() => {
-            if (!isSubmitting) setFeedback(null)
+            if (!isSubmitting) {
+              setFeedback(null)
+              resetSubmissionKey()
+            }
           }}
           className="contact-form-panel"
+          data-reveal
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="contact-field-label text-sm font-medium text-slate-300">

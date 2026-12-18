@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 function NotFound() {
   return (
-    <section className="not-found-route relative isolate flex min-h-[70vh] items-center justify-center overflow-hidden px-5 py-20 text-center">
+    <section className="not-found-route relative isolate flex min-h-[70vh] items-center justify-center overflow-hidden px-5 py-20 text-center" data-reveal>
       <div className="absolute -z-10 size-96 rounded-full bg-blue-500/10 blur-[100px]" />
       <div className="max-w-xl">
         <span className="mx-auto grid size-16 place-items-center rounded-2xl border border-blue-400/20 bg-blue-400/10 text-blue-300">

@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import {
   AlertCircle,
-  BriefcaseBusiness,
   CheckCircle2,
   CodeXml,
   LoaderCircle,
@@ -11,6 +10,7 @@ import {
   Send,
   Globe,
 } from 'lucide-react'
+import { FaFacebook, FaLinkedin, FaYoutube } from 'react-icons/fa6'
 import { useProfile } from '../contexts/profileContext.js'
 import EditorialHeading from '../components/EditorialHeading.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
@@ -121,13 +121,24 @@ function Contact() {
     profile?.linkedin_url && {
       label: 'LinkedIn',
       href: profile.linkedin_url,
-      Icon: BriefcaseBusiness,
+      Icon: FaLinkedin,
+      iconColor: '#0A66C2',
     },
     profile?.website_url && { label: 'Website', href: profile.website_url, Icon: Globe },
     settings?.social_twitter_url && { label: 'X / Twitter', href: settings.social_twitter_url, Icon: Globe },
     settings?.social_instagram_url && { label: 'Instagram', href: settings.social_instagram_url, Icon: Globe },
-    settings?.social_facebook_url && { label: 'Facebook', href: settings.social_facebook_url, Icon: Globe },
-    settings?.social_youtube_url && { label: 'YouTube', href: settings.social_youtube_url, Icon: Globe },
+    settings?.social_facebook_url && {
+      label: 'Facebook',
+      href: settings.social_facebook_url,
+      Icon: FaFacebook,
+      iconColor: '#1877F2',
+    },
+    settings?.social_youtube_url && {
+      label: 'YouTube',
+      href: settings.social_youtube_url,
+      Icon: FaYoutube,
+      iconColor: '#FF0000',
+    },
   ].filter(Boolean)
 
   return (
@@ -196,16 +207,16 @@ function Contact() {
                 Find me online
               </p>
               <div className="mt-4 flex gap-3">
-                {publicLinks.map(({ label, href, Icon }) => (
+                {publicLinks.map(({ label, href, Icon, iconColor }) => (
                   <a
                     key={label}
                     href={href}
                     target="_blank"
-                    rel="noreferrer"
-                    aria-label={label}
+                    rel="noopener noreferrer"
+                    aria-label={`Visit ${label} (opens in a new tab)`}
                     className="contact-social-link grid size-10 place-items-center rounded-xl border transition"
                   >
-                    <Icon size={18} aria-hidden="true" />
+                    <Icon size={18} color={iconColor} aria-hidden="true" />
                   </a>
                 ))}
               </div>

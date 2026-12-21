@@ -1,4 +1,5 @@
 import { ArrowUpRight, CodeXml, Globe, Mail } from 'lucide-react'
+import { FaFacebook, FaLinkedin, FaYoutube } from 'react-icons/fa6'
 import { Link } from 'react-router-dom'
 import { useProfile } from '../contexts/profileContext.js'
 import { formatDisplayName } from '../lib/formatDisplayName.js'
@@ -14,12 +15,27 @@ function Footer() {
     .replaceAll('{name}', footerBrand)
   const socialLinks = [
     profile?.github_url && { label: 'GitHub', href: profile.github_url, Icon: CodeXml },
-    profile?.linkedin_url && { label: 'LinkedIn', href: profile.linkedin_url, Icon: Globe },
+    profile?.linkedin_url && {
+      label: 'LinkedIn',
+      href: profile.linkedin_url,
+      Icon: FaLinkedin,
+      iconColor: '#0A66C2',
+    },
     profile?.website_url && { label: 'Website', href: profile.website_url, Icon: Globe },
     settings?.social_twitter_url && { label: 'X / Twitter', href: settings.social_twitter_url, Icon: Globe },
     settings?.social_instagram_url && { label: 'Instagram', href: settings.social_instagram_url, Icon: Globe },
-    settings?.social_facebook_url && { label: 'Facebook', href: settings.social_facebook_url, Icon: Globe },
-    settings?.social_youtube_url && { label: 'YouTube', href: settings.social_youtube_url, Icon: Globe },
+    settings?.social_facebook_url && {
+      label: 'Facebook',
+      href: settings.social_facebook_url,
+      Icon: FaFacebook,
+      iconColor: '#1877F2',
+    },
+    settings?.social_youtube_url && {
+      label: 'YouTube',
+      href: settings.social_youtube_url,
+      Icon: FaYoutube,
+      iconColor: '#FF0000',
+    },
   ].filter(Boolean)
 
   return (
@@ -53,9 +69,15 @@ function Footer() {
           {socialLinks.length > 0 && (
             <nav className="site-footer-socials" aria-label="Social links">
               <p>Elsewhere</p>
-              {socialLinks.map(({ label, href, Icon }) => (
-                <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label}>
-                  <Icon size={17} aria-hidden="true" />
+              {socialLinks.map(({ label, href, Icon, iconColor }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Visit ${label} (opens in a new tab)`}
+                >
+                  <Icon size={17} color={iconColor} aria-hidden="true" />
                 </a>
               ))}
             </nav>
